@@ -1,0 +1,2147 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>BSD 211 · Data Structures & Algorithms · MicroLearn</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Mono:wght@300;400;500&family=DM+Sans:wght@300;400;500;600&display=swap');
+
+  :root {
+    --bg: #0a0b0f;
+    --surface: #111318;
+    --surface2: #181c25;
+    --border: #1e2330;
+    --accent: #4fffb0;
+    --accent2: #ff6b6b;
+    --accent3: #6b9fff;
+    --accent4: #ffb347;
+    --text: #e8eaf0;
+    --muted: #6b7280;
+    --success: #4fffb0;
+    --error: #ff6b6b;
+    --warning: #ffb347;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* ── GRID NOISE TEXTURE ── */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image: 
+      radial-gradient(ellipse 80% 60% at 20% 10%, rgba(79,255,176,0.04) 0%, transparent 60%),
+      radial-gradient(ellipse 60% 80% at 80% 80%, rgba(107,159,255,0.04) 0%, transparent 60%);
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  /* ── SCREENS ── */
+  .screen { display: none; min-height: 100vh; position: relative; z-index: 1; }
+  .screen.active { display: flex; flex-direction: column; }
+
+  /* ══════════════════════════════════════
+     SCREEN 1: DASHBOARD
+  ══════════════════════════════════════ */
+  #screen-dashboard {
+    padding: 0;
+  }
+
+  .top-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 20px 40px;
+    border-bottom: 1px solid var(--border);
+    background: rgba(10,11,15,0.8);
+    backdrop-filter: blur(12px);
+    position: sticky;
+    top: 0;
+    z-index: 100;
+  }
+
+  .logo {
+    font-family: 'Syne', sans-serif;
+    font-weight: 800;
+    font-size: 1.1rem;
+    letter-spacing: -0.02em;
+  }
+
+  .logo span { color: var(--accent); }
+
+  .progress-bar-wrap {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    font-size: 0.78rem;
+    color: var(--muted);
+    font-family: 'DM Mono', monospace;
+  }
+
+  .progress-track {
+    width: 140px;
+    height: 4px;
+    background: var(--border);
+    border-radius: 99px;
+    overflow: hidden;
+  }
+
+  .progress-fill {
+    height: 100%;
+    background: linear-gradient(90deg, var(--accent), var(--accent3));
+    border-radius: 99px;
+    transition: width 0.6s cubic-bezier(.16,1,.3,1);
+  }
+
+  .hero-area {
+    padding: 64px 40px 40px;
+    max-width: 900px;
+  }
+
+  .overline {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.72rem;
+    letter-spacing: 0.14em;
+    color: var(--accent);
+    text-transform: uppercase;
+    margin-bottom: 16px;
+  }
+
+  h1.page-title {
+    font-family: 'Syne', sans-serif;
+    font-size: clamp(2rem, 5vw, 3.2rem);
+    font-weight: 800;
+    line-height: 1.1;
+    letter-spacing: -0.03em;
+    margin-bottom: 16px;
+  }
+
+  .subtitle {
+    color: var(--muted);
+    font-size: 1rem;
+    line-height: 1.6;
+    max-width: 560px;
+  }
+
+  .stats-row {
+    display: flex;
+    gap: 24px;
+    padding: 28px 40px;
+    flex-wrap: wrap;
+  }
+
+  .stat-chip {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 10px 16px;
+    font-size: 0.82rem;
+    font-family: 'DM Mono', monospace;
+  }
+
+  .stat-chip .dot {
+    width: 8px; height: 8px;
+    border-radius: 50%;
+    background: var(--accent);
+  }
+  .stat-chip .dot.blue { background: var(--accent3); }
+  .stat-chip .dot.orange { background: var(--accent4); }
+
+  /* Topic Grid */
+  .topics-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+    gap: 16px;
+    padding: 16px 40px 60px;
+  }
+
+  .topic-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 24px;
+    cursor: pointer;
+    transition: transform 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .topic-card::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 2px;
+    background: linear-gradient(90deg, var(--card-color, var(--accent)), transparent);
+    opacity: 0;
+    transition: opacity 0.2s;
+  }
+
+  .topic-card:hover {
+    transform: translateY(-3px);
+    border-color: rgba(255,255,255,0.12);
+    box-shadow: 0 12px 40px rgba(0,0,0,0.4);
+  }
+
+  .topic-card:hover::before { opacity: 1; }
+
+  .topic-card.locked { opacity: 0.45; cursor: not-allowed; }
+  .topic-card.locked:hover { transform: none; }
+
+  .topic-card.completed { border-color: rgba(79,255,176,0.2); }
+
+  .card-header {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    margin-bottom: 14px;
+  }
+
+  .topic-num {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.7rem;
+    color: var(--muted);
+    letter-spacing: 0.08em;
+    background: var(--surface2);
+    padding: 4px 8px;
+    border-radius: 4px;
+  }
+
+  .card-badge {
+    font-size: 0.68rem;
+    font-family: 'DM Mono', monospace;
+    padding: 3px 8px;
+    border-radius: 4px;
+    letter-spacing: 0.06em;
+  }
+
+  .badge-new { background: rgba(79,255,176,0.1); color: var(--accent); }
+  .badge-done { background: rgba(79,255,176,0.15); color: var(--accent); }
+  .badge-locked { background: rgba(107,114,128,0.15); color: var(--muted); }
+
+  .topic-title {
+    font-family: 'Syne', sans-serif;
+    font-weight: 700;
+    font-size: 1.05rem;
+    margin-bottom: 8px;
+    line-height: 1.3;
+  }
+
+  .topic-desc {
+    font-size: 0.82rem;
+    color: var(--muted);
+    line-height: 1.5;
+    margin-bottom: 16px;
+  }
+
+  .card-footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 0.75rem;
+    color: var(--muted);
+    font-family: 'DM Mono', monospace;
+  }
+
+  .mini-progress {
+    width: 60px;
+    height: 3px;
+    background: var(--border);
+    border-radius: 99px;
+    overflow: hidden;
+  }
+
+  .mini-progress-fill {
+    height: 100%;
+    border-radius: 99px;
+    transition: width 0.5s ease;
+  }
+
+  /* ══════════════════════════════════════
+     SCREEN 2: LESSON VIEWER
+  ══════════════════════════════════════ */
+  #screen-lesson {
+    flex-direction: row;
+  }
+
+  .lesson-sidebar {
+    width: 260px;
+    min-height: 100vh;
+    background: var(--surface);
+    border-right: 1px solid var(--border);
+    padding: 24px 0;
+    flex-shrink: 0;
+    position: sticky;
+    top: 0;
+    height: 100vh;
+    overflow-y: auto;
+  }
+
+  .sidebar-back {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 0 20px 20px;
+    font-size: 0.8rem;
+    color: var(--muted);
+    cursor: pointer;
+    border-bottom: 1px solid var(--border);
+    margin-bottom: 16px;
+    transition: color 0.2s;
+  }
+
+  .sidebar-back:hover { color: var(--text); }
+
+  .sidebar-topic-name {
+    font-family: 'Syne', sans-serif;
+    font-weight: 700;
+    font-size: 0.9rem;
+    padding: 0 20px 16px;
+    line-height: 1.3;
+  }
+
+  .sidebar-lesson-list { padding: 0 12px; }
+
+  .sidebar-lesson-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 12px;
+    border-radius: 8px;
+    cursor: pointer;
+    font-size: 0.8rem;
+    color: var(--muted);
+    transition: background 0.15s, color 0.15s;
+    margin-bottom: 2px;
+    line-height: 1.3;
+  }
+
+  .sidebar-lesson-item:hover { background: var(--surface2); color: var(--text); }
+  .sidebar-lesson-item.active { background: rgba(79,255,176,0.08); color: var(--accent); }
+  .sidebar-lesson-item.done { color: var(--text); }
+
+  .lesson-dot {
+    width: 20px; height: 20px;
+    border-radius: 50%;
+    border: 1.5px solid currentColor;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 0.6rem;
+    flex-shrink: 0;
+    font-family: 'DM Mono', monospace;
+  }
+
+  .lesson-dot.done-dot {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: var(--bg);
+  }
+
+  /* Main lesson content */
+  .lesson-main {
+    flex: 1;
+    padding: 48px 60px;
+    max-width: 800px;
+  }
+
+  .lesson-overline {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.7rem;
+    letter-spacing: 0.12em;
+    color: var(--accent);
+    text-transform: uppercase;
+    margin-bottom: 12px;
+  }
+
+  .lesson-title {
+    font-family: 'Syne', sans-serif;
+    font-weight: 800;
+    font-size: clamp(1.6rem, 4vw, 2.4rem);
+    letter-spacing: -0.03em;
+    line-height: 1.15;
+    margin-bottom: 8px;
+  }
+
+  .lesson-meta {
+    font-size: 0.78rem;
+    color: var(--muted);
+    font-family: 'DM Mono', monospace;
+    margin-bottom: 32px;
+  }
+
+  .lesson-summary-box {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-left: 3px solid var(--accent);
+    border-radius: 0 8px 8px 0;
+    padding: 20px 24px;
+    margin-bottom: 32px;
+    font-size: 0.95rem;
+    line-height: 1.65;
+    color: #c5c9d4;
+  }
+
+  .section-label {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.68rem;
+    letter-spacing: 0.12em;
+    color: var(--muted);
+    text-transform: uppercase;
+    margin-bottom: 12px;
+  }
+
+  .key-takeaways {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 24px;
+    margin-bottom: 32px;
+  }
+
+  .takeaway-item {
+    display: flex;
+    gap: 12px;
+    align-items: flex-start;
+    padding: 10px 0;
+    border-bottom: 1px solid var(--border);
+    font-size: 0.9rem;
+    line-height: 1.5;
+  }
+
+  .takeaway-item:last-child { border-bottom: none; }
+
+  .takeaway-num {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.7rem;
+    color: var(--accent);
+    background: rgba(79,255,176,0.08);
+    width: 22px; height: 22px;
+    border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0;
+    margin-top: 2px;
+  }
+
+  .content-block {
+    font-size: 0.95rem;
+    line-height: 1.75;
+    color: #c5c9d4;
+    margin-bottom: 24px;
+  }
+
+  .content-block h3 {
+    font-family: 'Syne', sans-serif;
+    font-size: 1.1rem;
+    font-weight: 700;
+    color: var(--text);
+    margin-bottom: 10px;
+    margin-top: 28px;
+  }
+
+  .code-block {
+    background: #0d1117;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 20px 24px;
+    font-family: 'DM Mono', monospace;
+    font-size: 0.8rem;
+    line-height: 1.7;
+    color: #a8b8d8;
+    margin: 16px 0 24px;
+    overflow-x: auto;
+  }
+
+  .code-block .kw { color: #ff79c6; }
+  .code-block .fn { color: #50fa7b; }
+  .code-block .cm { color: #6272a4; }
+  .code-block .st { color: #f1fa8c; }
+  .code-block .nm { color: #bd93f9; }
+
+  .info-box {
+    background: rgba(107,159,255,0.06);
+    border: 1px solid rgba(107,159,255,0.2);
+    border-radius: 8px;
+    padding: 16px 20px;
+    font-size: 0.88rem;
+    line-height: 1.6;
+    color: #a8c0ff;
+    margin: 20px 0;
+    display: flex;
+    gap: 12px;
+  }
+
+  .info-box-icon { font-size: 1rem; flex-shrink: 0; margin-top: 2px; }
+
+  .complexity-table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 20px 0;
+    font-size: 0.85rem;
+    font-family: 'DM Mono', monospace;
+  }
+
+  .complexity-table th {
+    background: var(--surface2);
+    padding: 10px 16px;
+    text-align: left;
+    font-size: 0.72rem;
+    letter-spacing: 0.06em;
+    color: var(--muted);
+    border-bottom: 1px solid var(--border);
+  }
+
+  .complexity-table td {
+    padding: 10px 16px;
+    border-bottom: 1px solid var(--border);
+    color: var(--text);
+  }
+
+  .complexity-table tr:last-child td { border-bottom: none; }
+
+  .lesson-nav {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-top: 48px;
+    padding-top: 24px;
+    border-top: 1px solid var(--border);
+  }
+
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 12px 24px;
+    border-radius: 8px;
+    font-size: 0.85rem;
+    font-family: 'DM Sans', sans-serif;
+    font-weight: 600;
+    cursor: pointer;
+    border: none;
+    transition: all 0.2s;
+    text-decoration: none;
+  }
+
+  .btn-primary {
+    background: var(--accent);
+    color: #0a0b0f;
+  }
+
+  .btn-primary:hover {
+    background: #6fffbf;
+    transform: translateY(-1px);
+    box-shadow: 0 4px 20px rgba(79,255,176,0.3);
+  }
+
+  .btn-ghost {
+    background: transparent;
+    color: var(--muted);
+    border: 1px solid var(--border);
+  }
+
+  .btn-ghost:hover {
+    background: var(--surface2);
+    color: var(--text);
+    border-color: rgba(255,255,255,0.1);
+  }
+
+  .btn-quiz {
+    background: rgba(107,159,255,0.1);
+    color: var(--accent3);
+    border: 1px solid rgba(107,159,255,0.2);
+  }
+
+  .btn-quiz:hover {
+    background: rgba(107,159,255,0.18);
+    transform: translateY(-1px);
+    box-shadow: 0 4px 20px rgba(107,159,255,0.2);
+  }
+
+  /* ══════════════════════════════════════
+     SCREEN 3: QUIZ
+  ══════════════════════════════════════ */
+  #screen-quiz {
+    align-items: center;
+    justify-content: flex-start;
+    padding: 40px 20px;
+  }
+
+  .quiz-container {
+    width: 100%;
+    max-width: 680px;
+    margin: 0 auto;
+  }
+
+  .quiz-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 32px;
+  }
+
+  .quiz-back {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    color: var(--muted);
+    cursor: pointer;
+    font-size: 0.82rem;
+    transition: color 0.2s;
+  }
+
+  .quiz-back:hover { color: var(--text); }
+
+  .quiz-progress-label {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.75rem;
+    color: var(--muted);
+  }
+
+  .quiz-q-progress {
+    width: 100%;
+    height: 3px;
+    background: var(--border);
+    border-radius: 99px;
+    margin-bottom: 36px;
+    overflow: hidden;
+  }
+
+  .quiz-q-fill {
+    height: 100%;
+    background: linear-gradient(90deg, var(--accent3), var(--accent));
+    border-radius: 99px;
+    transition: width 0.5s cubic-bezier(.16,1,.3,1);
+  }
+
+  .question-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 36px;
+    margin-bottom: 20px;
+  }
+
+  .q-type-badge {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.68rem;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--accent3);
+    background: rgba(107,159,255,0.08);
+    padding: 3px 10px;
+    border-radius: 4px;
+    display: inline-block;
+    margin-bottom: 16px;
+  }
+
+  .question-text {
+    font-family: 'Syne', sans-serif;
+    font-size: 1.15rem;
+    font-weight: 600;
+    line-height: 1.45;
+    margin-bottom: 28px;
+    letter-spacing: -0.01em;
+  }
+
+  .options-list {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .option-btn {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 16px 18px;
+    background: var(--surface2);
+    border: 1.5px solid var(--border);
+    border-radius: 10px;
+    cursor: pointer;
+    text-align: left;
+    font-size: 0.9rem;
+    font-family: 'DM Sans', sans-serif;
+    color: var(--text);
+    transition: all 0.15s ease;
+    width: 100%;
+  }
+
+  .option-btn:hover:not(:disabled) {
+    border-color: rgba(107,159,255,0.4);
+    background: rgba(107,159,255,0.06);
+  }
+
+  .option-btn.selected {
+    border-color: var(--accent3);
+    background: rgba(107,159,255,0.1);
+    color: #c8d8ff;
+  }
+
+  .option-btn.correct {
+    border-color: var(--accent);
+    background: rgba(79,255,176,0.1);
+    color: var(--accent);
+  }
+
+  .option-btn.wrong {
+    border-color: var(--accent2);
+    background: rgba(255,107,107,0.08);
+    color: var(--accent2);
+  }
+
+  .option-btn:disabled { cursor: default; }
+
+  .option-letter {
+    width: 28px; height: 28px;
+    border-radius: 6px;
+    background: var(--border);
+    display: flex; align-items: center; justify-content: center;
+    font-family: 'DM Mono', monospace;
+    font-size: 0.72rem;
+    flex-shrink: 0;
+    transition: all 0.15s;
+  }
+
+  .option-btn.correct .option-letter { background: var(--accent); color: var(--bg); }
+  .option-btn.wrong .option-letter { background: var(--accent2); color: white; }
+
+  /* Feedback panel */
+  .feedback-panel {
+    border-radius: 10px;
+    padding: 20px 24px;
+    margin-top: 4px;
+    font-size: 0.88rem;
+    line-height: 1.6;
+    display: none;
+  }
+
+  .feedback-panel.correct {
+    background: rgba(79,255,176,0.06);
+    border: 1px solid rgba(79,255,176,0.2);
+    color: #8fffd4;
+    display: block;
+  }
+
+  .feedback-panel.wrong {
+    background: rgba(255,107,107,0.06);
+    border: 1px solid rgba(255,107,107,0.2);
+    color: #ffaaaa;
+    display: block;
+  }
+
+  .feedback-title {
+    font-family: 'Syne', sans-serif;
+    font-weight: 700;
+    font-size: 0.9rem;
+    margin-bottom: 6px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .quiz-actions {
+    display: flex;
+    justify-content: flex-end;
+    margin-top: 20px;
+  }
+
+  /* Results screen */
+  .results-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 48px;
+    text-align: center;
+  }
+
+  .score-ring {
+    width: 120px; height: 120px;
+    border-radius: 50%;
+    border: 4px solid var(--border);
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    margin: 0 auto 28px;
+    position: relative;
+  }
+
+  .score-ring.great { border-color: var(--accent); box-shadow: 0 0 30px rgba(79,255,176,0.2); }
+  .score-ring.ok { border-color: var(--accent4); box-shadow: 0 0 30px rgba(255,179,71,0.2); }
+  .score-ring.retry { border-color: var(--accent2); box-shadow: 0 0 30px rgba(255,107,107,0.2); }
+
+  .score-num {
+    font-family: 'Syne', sans-serif;
+    font-size: 2.4rem;
+    font-weight: 800;
+    line-height: 1;
+  }
+
+  .score-label {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.65rem;
+    color: var(--muted);
+    letter-spacing: 0.1em;
+    margin-top: 4px;
+  }
+
+  .results-heading {
+    font-family: 'Syne', sans-serif;
+    font-size: 1.5rem;
+    font-weight: 800;
+    margin-bottom: 8px;
+  }
+
+  .results-sub {
+    color: var(--muted);
+    font-size: 0.9rem;
+    margin-bottom: 32px;
+    line-height: 1.5;
+  }
+
+  .results-btns {
+    display: flex;
+    gap: 12px;
+    justify-content: center;
+    flex-wrap: wrap;
+  }
+
+  /* ══════════════════════════════════════
+     ANIMATIONS
+  ══════════════════════════════════════ */
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(16px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .fade-up { animation: fadeUp 0.45s cubic-bezier(.16,1,.3,1) both; }
+  .fade-up-1 { animation-delay: 0.05s; }
+  .fade-up-2 { animation-delay: 0.1s; }
+  .fade-up-3 { animation-delay: 0.15s; }
+  .fade-up-4 { animation-delay: 0.2s; }
+
+  @keyframes pulse-ring {
+    0% { box-shadow: 0 0 0 0 rgba(79,255,176,0.4); }
+    70% { box-shadow: 0 0 0 10px rgba(79,255,176,0); }
+    100% { box-shadow: 0 0 0 0 rgba(79,255,176,0); }
+  }
+
+  /* Responsive */
+  @media (max-width: 700px) {
+    .topics-grid { grid-template-columns: 1fr; padding: 16px 16px 40px; }
+    .hero-area { padding: 40px 16px 24px; }
+    .top-bar { padding: 16px; }
+    .stats-row { padding: 16px; }
+    .lesson-sidebar { display: none; }
+    .lesson-main { padding: 24px 20px; }
+    .question-card { padding: 24px 20px; }
+  }
+
+  .tag-row {
+    display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 20px;
+  }
+  .tag {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.68rem;
+    padding: 4px 10px;
+    border-radius: 4px;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    color: var(--muted);
+    letter-spacing: 0.04em;
+  }
+</style>
+</head>
+<body>
+
+<!-- ════════════════════════════════════════
+     SCREEN 1: DASHBOARD
+════════════════════════════════════════ -->
+<div id="screen-dashboard" class="screen active">
+  <div class="top-bar">
+    <div class="logo">BSD<span>211</span> · MicroLearn</div>
+    <div class="progress-bar-wrap">
+      <span id="dash-progress-text">0 / 10 topics</span>
+      <div class="progress-track">
+        <div class="progress-fill" id="dash-progress-bar" style="width:0%"></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="hero-area fade-up">
+    <div class="overline">BSD 211 · Data Structures & Algorithms</div>
+    <h1 class="page-title">Learn smarter,<br>one lesson at a time.</h1>
+    <p class="subtitle">Digemy-style microlearning — bite-sized lessons, adaptive quizzes, and instant feedback across 10 comprehensive topics.</p>
+  </div>
+
+  <div class="stats-row fade-up fade-up-1">
+    <div class="stat-chip"><div class="dot"></div> 10 Topics</div>
+    <div class="stat-chip"><div class="dot blue"></div> 40+ Lessons</div>
+    <div class="stat-chip"><div class="dot orange"></div> 100+ Quiz Questions</div>
+  </div>
+
+  <div class="topics-grid" id="topics-grid"></div>
+</div>
+
+<!-- ════════════════════════════════════════
+     SCREEN 2: LESSON
+════════════════════════════════════════ -->
+<div id="screen-lesson" class="screen">
+  <div class="lesson-sidebar">
+    <div class="sidebar-back" onclick="showDashboard()">← Back</div>
+    <div class="sidebar-topic-name" id="sidebar-topic-name"></div>
+    <div class="sidebar-lesson-list" id="sidebar-lesson-list"></div>
+  </div>
+  <div class="lesson-main" id="lesson-main-content"></div>
+</div>
+
+<!-- ════════════════════════════════════════
+     SCREEN 3: QUIZ
+════════════════════════════════════════ -->
+<div id="screen-quiz" class="screen">
+  <div class="quiz-container">
+    <div class="quiz-header">
+      <div class="quiz-back" id="quiz-back-btn">← Back to lesson</div>
+      <div class="quiz-progress-label" id="quiz-prog-label">Q 1 / 5</div>
+    </div>
+    <div class="quiz-q-progress">
+      <div class="quiz-q-fill" id="quiz-q-fill"></div>
+    </div>
+    <div id="quiz-body"></div>
+  </div>
+</div>
+
+<script>
+// ═══════════════════════════════════════════════════════════════
+//  COURSE DATA
+// ═══════════════════════════════════════════════════════════════
+const TOPICS = [
+  {
+    id: 1,
+    title: "Intro to Data Structures & Algorithms",
+    desc: "Foundations of data organization, types, and why they matter.",
+    color: "#4fffb0",
+    tags: ["Fundamentals", "Theory"],
+    lessons: [
+      {
+        title: "What is Data?",
+        duration: "5 min",
+        summary: "Data is any collection of facts, figures, or values that computers store, transmit, or process. Understanding data at a granular level — distinguishing elementary items from group items — is the first step in designing efficient systems.",
+        takeaways: [
+          "Data can be numbers, text, bits, or even mental facts — it's context-dependent.",
+          "Data items are classified into elementary items (single values like ID) and group items (composite like Name = First + Middle + Last).",
+          "Every computer program ultimately deals with storing and retrieving data efficiently.",
+          "The way you organize data directly impacts the performance of algorithms that operate on it."
+        ],
+        content: `<div class="content-block">
+<h3>Elementary vs Group Data Items</h3>
+<p>Consider an employee record. The <strong>ID</strong> field is an elementary data item — it cannot be subdivided further. But the <strong>Name</strong> field is a group item, composed of <em>First</em>, <em>Middle</em>, and <em>Last</em> sub-items.</p>
+<p>Similarly, <strong>Address</strong> is a group item containing Street, Locality, City, and Postal Code.</p>
+</div>
+<div class="info-box"><div class="info-box-icon">💡</div><div>Understanding data granularity helps you design databases, APIs, and algorithms that are easy to query and modify over time.</div></div>`
+      },
+      {
+        title: "What is a Data Structure?",
+        duration: "6 min",
+        summary: "A data structure is a particular way of organizing data in computer memory so that it can be accessed and modified efficiently. Choosing the right data structure is as important as choosing the right algorithm.",
+        takeaways: [
+          "A data structure is a logical/mathematical model for organizing data in memory.",
+          "The right data structure reduces time and space complexity of operations.",
+          "Common examples: Arrays, Linked Lists, Stacks, Queues, Trees, Graphs.",
+          "Data structures power nearly every domain: OS, Compilers, AI, Graphics.",
+          "Two key factors when choosing: how well it models real data + how efficiently it supports required operations."
+        ],
+        content: `<div class="content-block">
+<h3>Two Key Factors for Choosing a Data Structure</h3>
+<p><strong>1. Real-world fit:</strong> The structure must accurately represent the relationships inherent in the data. A hierarchical organization chart is best modeled as a Tree, not an Array.</p>
+<p><strong>2. Operational efficiency:</strong> The structure must support the operations you need (insert, delete, search) at acceptable time and space costs.</p>
+<h3>Where Data Structures Are Used</h3>
+<p>Data structures are the backbone of: Compiler design (symbol tables), Operating systems (process scheduling), Graphics (scene trees), AI (state-space search), and Database management.</p>
+</div>`
+      },
+      {
+        title: "Algorithm Basics",
+        duration: "5 min",
+        summary: "An algorithm is a step-by-step procedure for solving a problem. Algorithms and data structures are inseparable — the right algorithm needs the right structure to be efficient.",
+        takeaways: [
+          "An algorithm is a finite set of well-defined instructions for solving a problem.",
+          "Time complexity measures how runtime grows with input size (Big-O notation).",
+          "Space complexity measures additional memory an algorithm uses.",
+          "Good algorithms exploit the properties of the underlying data structure.",
+          "O(1) < O(log n) < O(n) < O(n log n) < O(n²) — the complexity hierarchy."
+        ],
+        content: `<div class="content-block">
+<h3>Big-O Notation</h3>
+<p>Big-O describes the <em>worst-case</em> growth rate of an algorithm's runtime as input size n grows:</p>
+</div>
+<table class="complexity-table">
+<tr><th>Notation</th><th>Name</th><th>Example</th></tr>
+<tr><td>O(1)</td><td>Constant</td><td>Array index access</td></tr>
+<tr><td>O(log n)</td><td>Logarithmic</td><td>Binary search</td></tr>
+<tr><td>O(n)</td><td>Linear</td><td>Linear search</td></tr>
+<tr><td>O(n log n)</td><td>Linearithmic</td><td>Merge sort</td></tr>
+<tr><td>O(n²)</td><td>Quadratic</td><td>Bubble sort</td></tr>
+</table>`
+      },
+      {
+        title: "Classification of Data Structures",
+        duration: "6 min",
+        summary: "Data structures are broadly classified as primitive (int, float, char) and non-primitive. Non-primitive structures are further divided into linear (Array, Stack, Queue, Linked List) and non-linear (Tree, Graph).",
+        takeaways: [
+          "Primitive structures are built-in: int, float, char, boolean.",
+          "Non-primitive linear structures store elements sequentially: Array, Stack, Queue, Linked List.",
+          "Non-primitive non-linear structures model hierarchical or network relationships: Tree, Graph.",
+          "Linear structures are simpler to traverse; non-linear structures model complex real-world relationships.",
+          "Static structures have fixed size (Array); dynamic structures grow at runtime (Linked List)."
+        ],
+        content: `<div class="content-block">
+<h3>Linear vs Non-Linear</h3>
+<p><strong>Linear:</strong> Elements form a sequence. Each element (except first and last) has exactly one predecessor and one successor. Examples: Array, Stack, Queue, Linked List.</p>
+<p><strong>Non-Linear:</strong> Elements may be connected to multiple others. Used to model hierarchies (Trees) and networks (Graphs).</p>
+</div>
+<div class="info-box"><div class="info-box-icon">🎯</div><div>Most interview questions test your ability to choose the correct structure for a given problem. Mastering this classification is foundational.</div></div>`
+      }
+    ],
+    quizzes: [
+      { q: "What is an elementary data item?", opts: ["A data item that can be further subdivided", "A data item that represents a single value and cannot be broken down further", "A data item stored in an array", "A group of related data items"], ans: 1, exp: "An elementary data item like ID or Age represents a single atomic value that cannot be meaningfully subdivided further." },
+      { q: "Which factor is NOT a primary consideration when choosing a data structure?", opts: ["Operational efficiency (time complexity)", "How well it models real-world data", "The programming language used", "Memory usage"], ans: 2, exp: "The programming language is not a primary factor — most structures can be implemented in any language. The key factors are fit with the data model and operational efficiency." },
+      { q: "What does O(log n) time complexity mean?", opts: ["The algorithm runs in constant time", "Runtime grows linearly with input", "Runtime grows as the logarithm of input size (very efficient)", "Runtime grows quadratically"], ans: 2, exp: "O(log n) grows very slowly — doubling input size only adds one step. Binary search is a classic O(log n) algorithm." },
+      { q: "Which of the following is a NON-LINEAR data structure?", opts: ["Array", "Stack", "Queue", "Graph"], ans: 3, exp: "A Graph is non-linear because nodes can be connected to multiple other nodes in any pattern, unlike the sequential nature of Array, Stack, and Queue." },
+      { q: "A Linked List is classified as which type of data structure?", opts: ["Primitive linear", "Non-primitive linear dynamic", "Non-linear", "Primitive non-linear"], ans: 1, exp: "A Linked List is non-primitive (user-defined), linear (sequential elements), and dynamic (size changes at runtime)." }
+    ]
+  },
+  {
+    id: 2,
+    title: "Arrays",
+    desc: "Contiguous memory storage, indexing, operations, and memory layout.",
+    color: "#6b9fff",
+    tags: ["Linear", "Static"],
+    lessons: [
+      {
+        title: "Array Fundamentals",
+        duration: "6 min",
+        summary: "An array is a collection of elements of the same data type stored in contiguous memory locations. Each element can be randomly accessed using its index, making arrays one of the most versatile and widely used data structures.",
+        takeaways: [
+          "Arrays store homogeneous data (same type) in contiguous memory locations.",
+          "Index-based access allows O(1) random access to any element.",
+          "Array size is typically fixed at declaration (static).",
+          "Memory address of element i = BaseAddress + i × ElementSize.",
+          "0-based indexing is standard in C, C++, Java, Python."
+        ],
+        content: `<div class="content-block">
+<h3>Memory Layout</h3>
+<p>If an integer array starts at address 100 and each integer is 4 bytes, then: arr[0] = 100, arr[1] = 104, arr[2] = 108, etc. This predictable layout enables O(1) access.</p>
+</div>
+<div class="code-block"><span class="cm">// C array declaration</span>
+<span class="kw">int</span> marks[6] = {85, 90, 78, 92, 88, 76};
+<span class="cm">// Access 3rd element (index 2)</span>
+<span class="kw">int</span> third = marks[<span class="nm">2</span>]; <span class="cm">// = 78</span></div>`
+      },
+      {
+        title: "Array Operations & Complexity",
+        duration: "7 min",
+        summary: "Understanding the time complexity of array operations is crucial. Access is O(1), but insertion and deletion can be O(n) in the worst case because elements must be shifted.",
+        takeaways: [
+          "Access (read/write by index): O(1) — direct memory calculation.",
+          "Search (unsorted): O(n) — must check each element.",
+          "Search (sorted): O(log n) — binary search possible.",
+          "Insertion at end: O(1) amortized; at middle: O(n) due to shifting.",
+          "Deletion: O(n) in worst case due to shifting to fill gap."
+        ],
+        content: `<div class="content-block">
+<h3>Why Insertion is O(n)</h3>
+<p>To insert at index <em>k</em> in an array of <em>n</em> elements, all elements from index <em>k</em> to <em>n-1</em> must shift one position right. In the worst case (inserting at index 0), all n elements shift → O(n).</p>
+</div>
+<table class="complexity-table">
+<tr><th>Operation</th><th>Average</th><th>Worst</th></tr>
+<tr><td>Access</td><td>O(1)</td><td>O(1)</td></tr>
+<tr><td>Search</td><td>O(n)</td><td>O(n)</td></tr>
+<tr><td>Insert</td><td>O(n)</td><td>O(n)</td></tr>
+<tr><td>Delete</td><td>O(n)</td><td>O(n)</td></tr>
+</table>`
+      },
+      {
+        title: "Multi-Dimensional Arrays",
+        duration: "5 min",
+        summary: "Arrays can be extended to multiple dimensions. A 2D array is like a matrix, commonly used for grids, images, and tabular data. Memory layout follows row-major or column-major order.",
+        takeaways: [
+          "A 2D array is an array of arrays, forming a rows × columns matrix.",
+          "Address formula (row-major): Base + (i × cols + j) × size.",
+          "2D arrays are used for matrices, images, game boards, and spreadsheets.",
+          "In C, 2D arrays are stored in row-major order.",
+          "Accessing a[i][j] is still O(1) with the formula."
+        ],
+        content: `<div class="code-block"><span class="kw">int</span> matrix[<span class="nm">3</span>][<span class="nm">3</span>] = {
+  {<span class="nm">1</span>, <span class="nm">2</span>, <span class="nm">3</span>},
+  {<span class="nm">4</span>, <span class="nm">5</span>, <span class="nm">6</span>},
+  {<span class="nm">7</span>, <span class="nm">8</span>, <span class="nm">9</span>}
+};
+<span class="cm">// Access element at row 1, col 2</span>
+<span class="kw">int</span> val = matrix[<span class="nm">1</span>][<span class="nm">2</span>]; <span class="cm">// = 6</span></div>`
+      }
+    ],
+    quizzes: [
+      { q: "What is the time complexity of accessing an element in an array by index?", opts: ["O(n)", "O(log n)", "O(1)", "O(n²)"], ans: 2, exp: "Array index access is O(1) because the memory address is computed directly: Base + index × size — no searching required." },
+      { q: "What happens when you insert an element at the beginning of an array?", opts: ["O(1) — just update the pointer", "O(n) — all elements must shift right by one", "O(log n) — binary positioning", "O(1) — no movement needed"], ans: 1, exp: "Inserting at index 0 requires all n existing elements to shift one position to the right, resulting in O(n) time." },
+      { q: "In C, array indexing starts at:", opts: ["1", "−1", "0", "Depends on declaration"], ans: 2, exp: "C (and most languages) use 0-based indexing. The first element is at index 0, and the last element of an array of size n is at index n−1." },
+      { q: "Which property of arrays enables O(1) access?", opts: ["Dynamic resizing", "Contiguous memory layout with fixed element sizes", "Sorted order", "Linked pointers"], ans: 1, exp: "Because elements are stored contiguously and are the same size, the address of any element can be computed in one arithmetic operation." },
+      { q: "Compared to arrays, what advantage do Linked Lists have?", opts: ["Faster random access", "Less memory usage", "Efficient insertion and deletion anywhere", "Better cache performance"], ans: 2, exp: "Linked Lists allow O(1) insertion/deletion once you have a pointer to the location, as no shifting is needed. However, they sacrifice O(1) random access." }
+    ]
+  },
+  {
+    id: 3,
+    title: "Lists (Linked Lists)",
+    desc: "Dynamic sequences, singly/doubly linked lists, and abstract list operations.",
+    color: "#ffb347",
+    tags: ["Linear", "Dynamic"],
+    lessons: [
+      {
+        title: "List as an Abstract Data Type",
+        duration: "5 min",
+        summary: "A List is an abstract data type that stores ordered elements allowing duplicates. Unlike arrays, lists can be dynamic — growing and shrinking at runtime — and some implementations support heterogeneous data types.",
+        takeaways: [
+          "A List stores elements in ordered sequence, allowing duplicates.",
+          "Dynamic lists resize automatically, unlike static arrays.",
+          "Operations: Insert, Replace, Delete, Find, and Traverse.",
+          "Indexing typically starts at 0, as in arrays.",
+          "Lists can be implemented as arrays (Python list) or as linked nodes."
+        ],
+        content: `<div class="content-block">
+<h3>Python List Example</h3>
+<p>Python lists are dynamic arrays that support heterogeneous types:</p>
+</div>
+<div class="code-block">numbers = [<span class="nm">1</span>, <span class="nm">2</span>, <span class="nm">3</span>, <span class="nm">4</span>, <span class="nm">5</span>]
+mixed = [<span class="nm">205</span>, <span class="st">'Alice'</span>, <span class="nm">8.56</span>]
+
+numbers.append(<span class="nm">6</span>)   <span class="cm"># Add to end</span>
+numbers.insert(<span class="nm">0</span>, <span class="nm">0</span>) <span class="cm"># Insert at index 0</span>
+numbers.remove(<span class="nm">3</span>)  <span class="cm"># Delete by value</span></div>`
+      },
+      {
+        title: "Singly Linked List",
+        duration: "7 min",
+        summary: "A Singly Linked List stores data in nodes where each node holds data and a pointer to the next node. This dynamic structure enables efficient insertion and deletion without shifting elements, at the cost of O(1) random access.",
+        takeaways: [
+          "Each node contains: data field + pointer to next node.",
+          "The last node's next pointer is NULL.",
+          "Insertion at head: O(1). Insertion at tail/middle: O(n) for traversal.",
+          "Deletion requires finding the predecessor node: O(n) traversal.",
+          "No random access — must traverse from head to reach index i: O(n)."
+        ],
+        content: `<div class="code-block"><span class="cm">// Node structure in C</span>
+<span class="kw">struct</span> <span class="fn">Node</span> {
+    <span class="kw">int</span> data;
+    <span class="kw">struct</span> Node *next;
+};
+
+<span class="cm">// Insert at head</span>
+<span class="kw">struct</span> Node* <span class="fn">insertHead</span>(<span class="kw">struct</span> Node* head, <span class="kw">int</span> val) {
+    <span class="kw">struct</span> Node* node = <span class="fn">malloc</span>(<span class="kw">sizeof</span>(<span class="kw">struct</span> Node));
+    node->data = val;
+    node->next = head;
+    <span class="kw">return</span> node;
+}</div>`
+      },
+      {
+        title: "Doubly Linked List",
+        duration: "6 min",
+        summary: "A Doubly Linked List extends the singly linked list by adding a pointer to the previous node. This enables backward traversal and more efficient deletion (no need to find predecessor separately).",
+        takeaways: [
+          "Each node has: data + next pointer + prev pointer.",
+          "Supports bidirectional traversal (forward and backward).",
+          "Deletion of a node is O(1) if you have a direct pointer to it.",
+          "More memory per node than singly linked list.",
+          "Used in: Browser history, text editors (undo/redo), music playlists."
+        ],
+        content: `<div class="code-block"><span class="kw">struct</span> <span class="fn">DNode</span> {
+    <span class="kw">int</span> data;
+    <span class="kw">struct</span> DNode *prev;
+    <span class="kw">struct</span> DNode *next;
+};</div>
+<div class="info-box"><div class="info-box-icon">🔗</div><div>Doubly linked lists are used internally by Python's collections.deque and many OS kernels for task queues.</div></div>`
+      }
+    ],
+    quizzes: [
+      { q: "What is the time complexity of accessing the nth element in a singly linked list?", opts: ["O(1)", "O(log n)", "O(n)", "O(n²)"], ans: 2, exp: "Unlike arrays, linked lists have no direct address formula. You must traverse from the head node one step at a time, giving O(n) access time." },
+      { q: "What does the last node's 'next' pointer contain in a singly linked list?", opts: ["The address of the head node", "A garbage value", "NULL", "The size of the list"], ans: 2, exp: "The last node's next pointer is set to NULL to mark the end of the list. Traversal algorithms check for NULL to know they've reached the end." },
+      { q: "Which linked list operation is O(1)?", opts: ["Inserting at an arbitrary position", "Searching for a value", "Inserting at the head", "Finding the length"], ans: 2, exp: "Inserting at the head requires only: create new node, set new_node.next = head, update head = new_node. That's O(1) regardless of list size." },
+      { q: "What advantage does a Doubly Linked List have over a Singly Linked List?", opts: ["Faster search", "Bidirectional traversal and O(1) deletion with a pointer", "Less memory per node", "Better cache performance"], ans: 1, exp: "The prev pointer enables backward traversal and allows deletion of a node in O(1) if you already have a reference to that node (no predecessor lookup needed)." },
+      { q: "A linked list is classified as which type of data structure?", opts: ["Static linear", "Dynamic linear", "Non-linear", "Static non-linear"], ans: 1, exp: "Linked lists are dynamic (size changes at runtime) and linear (nodes form a sequence with one predecessor and one successor each)." }
+    ]
+  },
+  {
+    id: 4,
+    title: "Stack",
+    desc: "LIFO principle, push/pop operations, implementation, and real applications.",
+    color: "#ff6b6b",
+    tags: ["Linear", "LIFO"],
+    lessons: [
+      {
+        title: "Stack Fundamentals & LIFO",
+        duration: "6 min",
+        summary: "A Stack is a linear data structure that follows the LIFO (Last In, First Out) principle. The last element added is the first to be removed. Think of a stack of books — you add and remove from the top.",
+        takeaways: [
+          "Stack follows LIFO: Last In, First Out.",
+          "Only one end (top) is accessible for both insertion and removal.",
+          "Push adds an element to the top; Pop removes from the top.",
+          "Overflow: pushing onto a full stack. Underflow: popping from an empty stack.",
+          "Top pointer tracks the topmost element; initialized to -1 for empty stack."
+        ],
+        content: `<div class="content-block">
+<h3>Visualizing LIFO</h3>
+<p>Push 1, 2, 3, 4, 5 → Stack (bottom to top): [1, 2, 3, 4, 5] → Pop order: 5, 4, 3, 2, 1</p>
+<p>The first element (1) that was pushed is the last to be popped. The most recently pushed element (5) is always at the accessible top.</p>
+</div>
+<div class="code-block"><span class="cm">// Stack operations overview</span>
+<span class="fn">push</span>(5)   <span class="cm">// top = 0 → [5]</span>
+<span class="fn">push</span>(10)  <span class="cm">// top = 1 → [5, 10]</span>
+<span class="fn">push</span>(15)  <span class="cm">// top = 2 → [5, 10, 15]</span>
+<span class="fn">pop</span>()     <span class="cm">// returns 15, top = 1</span>
+<span class="fn">peek</span>()    <span class="cm">// returns 10 (no removal)</span></div>`
+      },
+      {
+        title: "Stack Operations Deep Dive",
+        duration: "7 min",
+        summary: "The core operations of a Stack — push, pop, peek, isEmpty, and isFull — each have O(1) time complexity. Understanding their implementation reveals why stacks are used for function calls and expression evaluation.",
+        takeaways: [
+          "push(): O(1) — add element at top, increment top pointer.",
+          "pop(): O(1) — remove top element, decrement top pointer.",
+          "peek()/top(): O(1) — read top element without removing.",
+          "isEmpty(): O(1) — check if top == -1.",
+          "isFull(): O(1) — check if top == maxSize - 1."
+        ],
+        content: `<div class="code-block"><span class="cm">// Array-based Stack in C</span>
+<span class="kw">int</span> stack[<span class="nm">100</span>], top = -<span class="nm">1</span>;
+
+<span class="kw">void</span> <span class="fn">push</span>(<span class="kw">int</span> val) {
+    <span class="kw">if</span> (top == <span class="nm">99</span>) { <span class="fn">printf</span>(<span class="st">"Overflow!"</span>); <span class="kw">return</span>; }
+    stack[++top] = val;
+}
+
+<span class="kw">int</span> <span class="fn">pop</span>() {
+    <span class="kw">if</span> (top == -<span class="nm">1</span>) { <span class="fn">printf</span>(<span class="st">"Underflow!"</span>); <span class="kw">return</span> -<span class="nm">1</span>; }
+    <span class="kw">return</span> stack[top--];
+}
+
+<span class="kw">int</span> <span class="fn">peek</span>() { <span class="kw">return</span> stack[top]; }</div>`
+      },
+      {
+        title: "Applications of Stacks",
+        duration: "5 min",
+        summary: "Stacks are one of the most practically useful data structures. Function call management, expression evaluation, undo/redo mechanisms, and browser navigation all rely on stack behavior.",
+        takeaways: [
+          "Function call stack: Each function call pushes a frame; return pops it.",
+          "Expression evaluation: Infix to postfix conversion uses a stack.",
+          "Balanced parentheses checking: Push open, pop when closing bracket found.",
+          "Undo/Redo: Actions pushed to undo-stack; undo pops and moves to redo-stack.",
+          "Browser back button: URLs pushed on stack; back button pops."
+        ],
+        content: `<div class="info-box"><div class="info-box-icon">📞</div><div><strong>Function Call Stack:</strong> When function A calls B which calls C, the call stack looks like: [A frame, B frame, C frame] from bottom to top. When C returns, its frame is popped and execution resumes in B.</div></div>
+<div class="content-block">
+<h3>Balanced Parentheses Algorithm</h3>
+<p>Scan string left to right: push opening brackets (, [, {. When you see a closing bracket, check if it matches top of stack. If yes, pop; if no, string is unbalanced. At end, stack must be empty for balance.</p>
+</div>`
+      }
+    ],
+    quizzes: [
+      { q: "What does LIFO stand for?", opts: ["Linear Indexed First Operation", "Last In, First Out", "Linked Item Found Ordered", "Last Input First Output"], ans: 1, exp: "LIFO = Last In, First Out. The most recently pushed element is always the first to be removed from a stack." },
+      { q: "What is the initial value of the 'top' pointer in an empty array-based stack?", opts: ["0", "1", "-1", "NULL"], ans: 2, exp: "Setting top = -1 for an empty stack is the convention. When an element is pushed, top becomes 0 (index of first element)." },
+      { q: "What is the time complexity of push() and pop() operations on a stack?", opts: ["O(n)", "O(log n)", "O(1)", "O(n²)"], ans: 2, exp: "Both push and pop only operate on the top of the stack — no traversal needed. They update the top pointer and access a single element: O(1)." },
+      { q: "Which real-world scenario uses a Stack internally?", opts: ["ATM queue management", "Function call management in programs", "Printer job scheduling", "CPU task scheduling"], ans: 1, exp: "Programming languages use a call stack to track function calls. Each call pushes a frame; returning from a function pops the frame." },
+      { q: "What error occurs when you try to push onto a full stack?", opts: ["Underflow", "Segmentation Fault", "Overflow", "Stack Corruption"], ans: 2, exp: "Overflow occurs when you try to push to a stack that has reached its maximum capacity. The condition is: if (top == maxSize - 1) → overflow." }
+    ]
+  },
+  {
+    id: 5,
+    title: "Trees",
+    desc: "Hierarchical structures, binary trees, BST, AVL, and B-Trees.",
+    color: "#a78bfa",
+    tags: ["Non-Linear", "Hierarchical"],
+    lessons: [
+      {
+        title: "Tree Fundamentals & Terminology",
+        duration: "7 min",
+        summary: "A Tree is a non-linear, hierarchical data structure consisting of nodes connected by edges. It models parent-child relationships efficiently. Every tree has a root node, and no node has cycles.",
+        takeaways: [
+          "Root: topmost node with no parent.",
+          "Leaf: node with no children (terminal/external node).",
+          "Height of node x: length of longest path from x to a leaf.",
+          "Depth of node x: number of edges from root to x.",
+          "A tree with N nodes has exactly N-1 edges."
+        ],
+        content: `<div class="content-block">
+<h3>Key Terms Visualized</h3>
+<p>In a tree A→B→D, E; A→C→G, H: A is root (depth 0), B and C are at depth 1, D, E, G, H are leaves. Height of A = 2 (longest path to leaf). Siblings B and C share parent A.</p>
+</div>
+<table class="complexity-table">
+<tr><th>Term</th><th>Definition</th></tr>
+<tr><td>Root</td><td>Topmost node; no parent</td></tr>
+<tr><td>Leaf</td><td>Node with no children</td></tr>
+<tr><td>Sibling</td><td>Nodes sharing the same parent</td></tr>
+<tr><td>Ancestor</td><td>Any node on the path from root to current node</td></tr>
+<tr><td>Subtree</td><td>Any node and all its descendants</td></tr>
+</table>`
+      },
+      {
+        title: "Binary Trees",
+        duration: "6 min",
+        summary: "A Binary Tree restricts each node to at most two children: left and right. This restriction enables efficient algorithms and multiple specialized variants like Full, Complete, Perfect, Degenerate, and Balanced binary trees.",
+        takeaways: [
+          "Binary Tree: each node has 0, 1, or 2 children.",
+          "Full Binary Tree: every node has exactly 0 or 2 children.",
+          "Complete Binary Tree: all levels full except last, filled left to right.",
+          "Perfect Binary Tree: all internal nodes have 2 children; all leaves same level.",
+          "Degenerate Tree: all internal nodes have 1 child (like a linked list)."
+        ],
+        content: `<div class="content-block">
+<h3>Why These Types Matter</h3>
+<p><strong>Perfect</strong> binary trees have maximum nodes for a given height: 2^(h+1) - 1. <strong>Complete</strong> binary trees enable efficient heap implementation. <strong>Degenerate</strong> trees are worst-case BSTs with O(n) operations.</p>
+</div>
+<div class="code-block"><span class="kw">struct</span> <span class="fn">Node</span> {
+    <span class="kw">int</span> data;
+    <span class="kw">struct</span> Node *left;
+    <span class="kw">struct</span> Node *right;
+};</div>`
+      },
+      {
+        title: "Binary Search Tree (BST)",
+        duration: "7 min",
+        summary: "A Binary Search Tree is a binary tree with the ordering property: left subtree values < node value < right subtree values. This property enables O(log n) average-case search, insert, and delete.",
+        takeaways: [
+          "BST property: left child < parent < right child (for all subtrees).",
+          "Search: compare with root, go left if smaller, right if larger.",
+          "Average case: O(log n) for search, insert, delete.",
+          "Worst case (degenerate): O(n) — all nodes in one direction.",
+          "Inorder traversal of BST gives elements in sorted order."
+        ],
+        content: `<div class="content-block">
+<h3>BST Search Algorithm</h3>
+<p>To search for value <em>k</em> in a BST: Start at root. If k == root.val → found. If k &lt; root.val → recurse left. If k &gt; root.val → recurse right. If null → not found.</p>
+<p>This halves the search space at each step — average O(log n).</p>
+</div>`
+      },
+      {
+        title: "AVL Trees & Rotations",
+        duration: "8 min",
+        summary: "An AVL Tree is a self-balancing BST. After every insertion or deletion, it checks balance factors (height difference between left and right subtrees) and performs rotations to restore balance, guaranteeing O(log n) worst-case performance.",
+        takeaways: [
+          "Balance Factor = height(left) − height(right). Must be −1, 0, or 1.",
+          "If |BF| > 1, perform rotation to rebalance.",
+          "LL Rotation (clockwise): node inserted in left-left subtree.",
+          "RR Rotation (anticlockwise): node inserted in right-right subtree.",
+          "LR and RL are double rotations combining two single rotations."
+        ],
+        content: `<div class="content-block">
+<h3>Four Rotation Types</h3>
+</div>
+<table class="complexity-table">
+<tr><th>Rotation</th><th>Trigger</th><th>Type</th></tr>
+<tr><td>LL</td><td>Node in left subtree of left child</td><td>Single (clockwise)</td></tr>
+<tr><td>RR</td><td>Node in right subtree of right child</td><td>Single (anticlockwise)</td></tr>
+<tr><td>LR</td><td>Node in right subtree of left child</td><td>Double (RR then LL)</td></tr>
+<tr><td>RL</td><td>Node in left subtree of right child</td><td>Double (LL then RR)</td></tr>
+</table>
+<div class="info-box"><div class="info-box-icon">⚖️</div><div>AVL trees guarantee at most 2 rotations for rebalancing after any insertion, keeping all operations strictly O(log n) in the worst case.</div></div>`
+      }
+    ],
+    quizzes: [
+      { q: "How many edges does a tree with 10 nodes have?", opts: ["10", "9", "11", "Depends on tree type"], ans: 1, exp: "A tree with N nodes always has exactly N-1 edges. With 10 nodes: 10 - 1 = 9 edges." },
+      { q: "In a BST, where are values smaller than the root always found?", opts: ["In the right subtree", "In the left subtree", "At the same level as root", "Only at leaf nodes"], ans: 1, exp: "BST ordering property: all values in the left subtree are less than the root. All values in the right subtree are greater." },
+      { q: "What is the balance factor of a node in an AVL tree?", opts: ["Height of left subtree", "Height of right subtree", "Height(left) minus Height(right)", "Number of children"], ans: 2, exp: "Balance Factor = height(left subtree) − height(right subtree). For a valid AVL tree, this must be −1, 0, or +1 for every node." },
+      { q: "Which binary tree type guarantees all leaf nodes are at the same level?", opts: ["Full Binary Tree", "Complete Binary Tree", "Perfect Binary Tree", "Degenerate Binary Tree"], ans: 2, exp: "A Perfect Binary Tree has all internal nodes with 2 children AND all leaf nodes at the same level. It's the 'ideal' symmetric binary tree." },
+      { q: "What rotation is performed when a node is inserted into the right subtree of a right child?", opts: ["LL Rotation", "RR Rotation", "LR Rotation", "RL Rotation"], ans: 1, exp: "RR Rotation (anticlockwise) is performed when the imbalance is caused by insertion into the right subtree of the right child of the unbalanced node." }
+    ]
+  },
+  {
+    id: 6,
+    title: "Queue",
+    desc: "FIFO principle, enqueue/dequeue, types of queues, and applications.",
+    color: "#34d399",
+    tags: ["Linear", "FIFO"],
+    lessons: [
+      {
+        title: "Queue Fundamentals & FIFO",
+        duration: "5 min",
+        summary: "A Queue is a linear data structure following FIFO (First In, First Out). Elements are added at the rear and removed from the front — exactly like a line of people waiting to be served.",
+        takeaways: [
+          "Queue follows FIFO: First In, First Out.",
+          "Enqueue: add element at rear. Dequeue: remove element from front.",
+          "Front points to first element; Rear points to last element.",
+          "Overflow: enqueueing a full queue. Underflow: dequeueing an empty queue.",
+          "Real examples: print queues, CPU scheduling, network packet handling."
+        ],
+        content: `<div class="content-block">
+<h3>Queue vs Stack</h3>
+<p>The key distinction: Stack is LIFO (one end for both operations), Queue is FIFO (two ends — rear for insertion, front for deletion).</p>
+</div>
+<div class="code-block">Queue: FRONT → [A, B, C, D] ← REAR
+
+<span class="fn">enqueue</span>(E) → [A, B, C, D, E]
+<span class="fn">dequeue</span>()  → removes A → [B, C, D, E]
+<span class="fn">peek</span>()     → returns B (no removal)</div>`
+      },
+      {
+        title: "Queue Operations & Implementation",
+        duration: "7 min",
+        summary: "Core queue operations — enqueue, dequeue, getFront, getRear, isEmpty, isFull — are all O(1). The challenge with array-based queues is wasted space after dequeuing, solved by circular queues.",
+        takeaways: [
+          "All basic queue operations are O(1) — constant time.",
+          "Array-based queue: front and rear are integer indices.",
+          "Problem: after many dequeues, front index advances and front space is wasted.",
+          "Circular Queue: wrap rear around to front using modulo arithmetic.",
+          "Circular queue formula: rear = (rear + 1) % capacity."
+        ],
+        content: `<div class="code-block"><span class="cm">// Circular Queue - enqueue</span>
+<span class="kw">void</span> <span class="fn">enqueue</span>(<span class="kw">int</span> val) {
+    <span class="kw">if</span> (<span class="fn">isFull</span>()) { <span class="fn">printf</span>(<span class="st">"Overflow"</span>); <span class="kw">return</span>; }
+    rear = (rear + <span class="nm">1</span>) % capacity;
+    queue[rear] = val;
+    size++;
+}
+
+<span class="kw">int</span> <span class="fn">dequeue</span>() {
+    <span class="kw">if</span> (<span class="fn">isEmpty</span>()) { <span class="fn">printf</span>(<span class="st">"Underflow"</span>); <span class="kw">return</span> -<span class="nm">1</span>; }
+    <span class="kw">int</span> val = queue[front];
+    front = (front + <span class="nm">1</span>) % capacity;
+    size--;
+    <span class="kw">return</span> val;
+}</div>`
+      },
+      {
+        title: "Types of Queues",
+        duration: "6 min",
+        summary: "Beyond the simple queue, there are specialized variants: Circular Queue, Double-Ended Queue (Deque), and Priority Queue. Each addresses specific limitations of the basic queue.",
+        takeaways: [
+          "Circular Queue: prevents wasted space using modulo wrap-around.",
+          "Deque (Double-Ended Queue): insertion and deletion at both ends.",
+          "Priority Queue: elements dequeued by priority, not arrival order.",
+          "Input-Restricted Deque: insert only at rear; delete from either end.",
+          "Output-Restricted Deque: insert from either end; delete only from front."
+        ],
+        content: `<div class="content-block">
+<h3>Priority Queue Applications</h3>
+<p>Priority queues are used in: Dijkstra's shortest path algorithm, A* pathfinding, CPU scheduling (process priority), Huffman encoding, and event-driven simulation.</p>
+</div>
+<div class="info-box"><div class="info-box-icon">🏥</div><div>Hospital emergency rooms use priority queues — a critically injured patient is served before someone with a minor ailment, regardless of arrival order.</div></div>`
+      }
+    ],
+    quizzes: [
+      { q: "What does FIFO stand for?", opts: ["First In, First Out", "Fast Input, Fast Output", "Fixed Index First Operation", "First Index Full Output"], ans: 0, exp: "FIFO = First In, First Out. The element that was added to the queue earliest is always the first to be removed." },
+      { q: "In a queue, elements are added at the ___ and removed from the ___.", opts: ["front, rear", "rear, front", "top, bottom", "bottom, top"], ans: 1, exp: "Enqueue adds elements at the rear (tail). Dequeue removes elements from the front (head). This maintains the FIFO order." },
+      { q: "What is the purpose of a Circular Queue?", opts: ["To allow priority-based removal", "To allow double-ended operations", "To prevent wasted memory space from dequeue operations", "To sort elements during insertion"], ans: 2, exp: "In a linear array queue, dequeue advances the front index, leaving empty slots at the beginning. Circular queue reuses those slots by wrapping rear using modulo arithmetic." },
+      { q: "What is the time complexity of enqueue and dequeue in a queue?", opts: ["O(n)", "O(log n)", "O(1)", "O(n log n)"], ans: 2, exp: "Both enqueue (add at rear) and dequeue (remove from front) only update the front/rear index and access one element — O(1) operations." },
+      { q: "Which type of queue is used in CPU process scheduling with priorities?", opts: ["Simple Queue", "Circular Queue", "Deque", "Priority Queue"], ans: 3, exp: "Priority Queue removes elements based on their priority value, not arrival time. OS schedulers use this to ensure high-priority processes get CPU time first." }
+    ]
+  },
+  {
+    id: 7,
+    title: "Queue Implementation (C++ STL)",
+    desc: "Practical queue implementation using C++ STL and real coding examples.",
+    color: "#f472b6",
+    tags: ["Implementation", "C++"],
+    lessons: [
+      {
+        title: "C++ STL Queue Basics",
+        duration: "6 min",
+        summary: "C++ provides a built-in queue container in the STL (Standard Template Library) via the <queue> header. It implements the FIFO principle with clean, standardized push(), pop(), front(), and back() methods.",
+        takeaways: [
+          "Include <queue> header and use std namespace.",
+          "queue<T> q declares a queue of type T.",
+          "push(val) adds to rear; pop() removes from front.",
+          "front() returns front element; back() returns rear element.",
+          "empty() checks if queue is empty; size() returns element count."
+        ],
+        content: `<div class="code-block"><span class="kw">#include</span> <span class="st">&lt;iostream&gt;</span>
+<span class="kw">#include</span> <span class="st">&lt;queue&gt;</span>
+<span class="kw">using namespace</span> std;
+
+<span class="kw">int</span> <span class="fn">main</span>() {
+    queue&lt;<span class="kw">int</span>&gt; q;
+
+    q.<span class="fn">push</span>(<span class="nm">10</span>);
+    q.<span class="fn">push</span>(<span class="nm">20</span>);
+    q.<span class="fn">push</span>(<span class="nm">30</span>);
+
+    cout &lt;&lt; q.<span class="fn">front</span>(); <span class="cm">// 10</span>
+    cout &lt;&lt; q.<span class="fn">back</span>();  <span class="cm">// 30</span>
+
+    q.<span class="fn">pop</span>(); <span class="cm">// removes 10</span>
+    cout &lt;&lt; q.<span class="fn">front</span>(); <span class="cm">// now 20</span>
+
+    <span class="kw">return</span> <span class="nm">0</span>;
+}</div>`
+      },
+      {
+        title: "Queue Traversal & Practical Patterns",
+        duration: "6 min",
+        summary: "Traversing a C++ STL queue requires repeatedly reading front() and calling pop() until empty. Common patterns include BFS (Breadth-First Search), level-order tree traversal, and producer-consumer simulation.",
+        takeaways: [
+          "Traverse by looping while !q.empty(), reading front(), then pop().",
+          "BFS uses a queue to explore nodes level by level.",
+          "Queues enable simulation of real-world waiting lines.",
+          "STL queue cannot be copied by iteration — must drain the queue.",
+          "Use deque for access at both ends; use priority_queue for priority ordering."
+        ],
+        content: `<div class="code-block"><span class="cm">// BFS using a queue</span>
+queue&lt;<span class="kw">int</span>&gt; bfsQueue;
+bfsQueue.<span class="fn">push</span>(startNode);
+
+<span class="kw">while</span> (!bfsQueue.<span class="fn">empty</span>()) {
+    <span class="kw">int</span> node = bfsQueue.<span class="fn">front</span>();
+    bfsQueue.<span class="fn">pop</span>();
+    <span class="fn">process</span>(node);
+    <span class="kw">for</span> (<span class="kw">int</span> neighbor : graph[node])
+        bfsQueue.<span class="fn">push</span>(neighbor);
+}</div>
+<div class="info-box"><div class="info-box-icon">🌐</div><div>BFS using a queue is used in shortest path finding (unweighted graphs), social network analysis, and web crawlers.</div></div>`
+      }
+    ],
+    quizzes: [
+      { q: "Which C++ header must be included to use the STL queue?", opts: ["<stack>", "<vector>", "<queue>", "<list>"], ans: 2, exp: "The STL queue is defined in the <queue> header. Without it, the queue class is unavailable." },
+      { q: "In C++ STL queue, which function adds an element?", opts: ["insert()", "enqueue()", "push()", "add()"], ans: 2, exp: "The STL queue uses push(val) to add an element at the rear. The function name differs from the abstract 'enqueue' — it's push() in STL." },
+      { q: "What does q.front() return?", opts: ["The last element added", "The element at the rear", "The element at the front (to be removed next)", "The queue size"], ans: 2, exp: "front() returns (but does NOT remove) the element at the front of the queue — the one that would be removed next by pop()." },
+      { q: "How do you correctly traverse all elements in a C++ STL queue?", opts: ["Use a for loop with index", "Use iterator begin() to end()", "Loop while !empty(), read front(), then pop()", "Use the [] operator"], ans: 2, exp: "STL queue doesn't support indexing or iterators. The correct traversal pattern is: while (!q.empty()) { use q.front(); q.pop(); }" },
+      { q: "Which data structure should you use if you need insertion and deletion at BOTH ends in C++?", opts: ["queue<T>", "stack<T>", "priority_queue<T>", "deque<T>"], ans: 3, exp: "deque (double-ended queue) supports push_front, push_back, pop_front, and pop_back — insertion and deletion at both ends." }
+    ]
+  },
+  {
+    id: 8,
+    title: "Sorting Algorithms",
+    desc: "Bubble, Selection, Insertion, Merge, Quick sort — complexity and trade-offs.",
+    color: "#fb923c",
+    tags: ["Algorithms", "Optimization"],
+    lessons: [
+      {
+        title: "Introduction to Sorting",
+        duration: "5 min",
+        summary: "Sorting is the process of rearranging data in a specific order (ascending or descending). Sorting is foundational — it enables binary search, simplifies data analysis, and is a prerequisite for many other algorithms.",
+        takeaways: [
+          "Sorting enables binary search (O(log n) instead of O(n)).",
+          "In-place sorting modifies the array without extra space (Bubble, Selection, Insertion).",
+          "Stable sorting preserves relative order of equal elements (Merge Sort, Insertion Sort).",
+          "Comparison-based sorting: lower bound is Ω(n log n).",
+          "Hybrid sorts (IntroSort) combine multiple algorithms for best real-world performance."
+        ],
+        content: `<div class="content-block">
+<h3>Why Sort?</h3>
+<p>Once data is sorted, you can find any element in O(log n) vs O(n) for unsorted. The k-th smallest/largest becomes O(1). Range queries become efficient. Many algorithms require sorted input.</p>
+</div>
+<table class="complexity-table">
+<tr><th>Type</th><th>Description</th><th>Examples</th></tr>
+<tr><td>In-place</td><td>No extra memory</td><td>Bubble, Selection, Insertion</td></tr>
+<tr><td>Stable</td><td>Equal elements maintain order</td><td>Merge, Insertion, Bubble</td></tr>
+<tr><td>External</td><td>Data larger than memory</td><td>External Merge Sort</td></tr>
+</table>`
+      },
+      {
+        title: "O(n²) Sorting Algorithms",
+        duration: "8 min",
+        summary: "Bubble Sort, Selection Sort, and Insertion Sort are simple O(n²) algorithms. Though inefficient for large inputs, they're important for learning algorithmic thinking and are practical for small arrays or nearly-sorted data.",
+        takeaways: [
+          "Bubble Sort: repeatedly swap adjacent elements if out of order. Stable, O(n²).",
+          "Selection Sort: find minimum, swap to front. Not stable, O(n²) always.",
+          "Insertion Sort: build sorted portion left to right, insert each element. Stable, O(n) best case.",
+          "Insertion Sort is O(n) for nearly-sorted arrays — very practical.",
+          "All three use O(1) extra space (in-place)."
+        ],
+        content: `<div class="code-block"><span class="cm">// Bubble Sort</span>
+<span class="kw">void</span> <span class="fn">bubbleSort</span>(<span class="kw">int</span> arr[], <span class="kw">int</span> n) {
+    <span class="kw">for</span> (<span class="kw">int</span> i = <span class="nm">0</span>; i &lt; n-<span class="nm">1</span>; i++)
+        <span class="kw">for</span> (<span class="kw">int</span> j = <span class="nm">0</span>; j &lt; n-i-<span class="nm">1</span>; j++)
+            <span class="kw">if</span> (arr[j] > arr[j+<span class="nm">1</span>])
+                <span class="fn">swap</span>(arr[j], arr[j+<span class="nm">1</span>]);
+}</div>
+<table class="complexity-table">
+<tr><th>Algorithm</th><th>Best</th><th>Average</th><th>Worst</th><th>Stable</th></tr>
+<tr><td>Bubble Sort</td><td>O(n)</td><td>O(n²)</td><td>O(n²)</td><td>Yes</td></tr>
+<tr><td>Selection Sort</td><td>O(n²)</td><td>O(n²)</td><td>O(n²)</td><td>No</td></tr>
+<tr><td>Insertion Sort</td><td>O(n)</td><td>O(n²)</td><td>O(n²)</td><td>Yes</td></tr>
+</table>`
+      },
+      {
+        title: "O(n log n) Sorting Algorithms",
+        duration: "8 min",
+        summary: "Merge Sort and Quick Sort are the workhorses of efficient sorting. Both achieve O(n log n) average performance using divide-and-conquer. Merge Sort is stable and predictable; Quick Sort is faster in practice due to cache efficiency.",
+        takeaways: [
+          "Merge Sort: divide in half, sort recursively, merge. Always O(n log n), stable, O(n) space.",
+          "Quick Sort: choose pivot, partition, recurse on halves. O(n log n) average, O(n²) worst.",
+          "Quick Sort's worst case (already sorted, bad pivot) is avoided with randomized pivot.",
+          "Merge Sort is preferred when stability matters or for external sorting.",
+          "Heap Sort: O(n log n) always, in-place, but not stable and poor cache performance."
+        ],
+        content: `<div class="code-block"><span class="cm">// Merge Sort - merge step</span>
+<span class="kw">void</span> <span class="fn">merge</span>(<span class="kw">int</span> arr[], <span class="kw">int</span> l, <span class="kw">int</span> m, <span class="kw">int</span> r) {
+    <span class="cm">// Create temp arrays L[] and R[]</span>
+    <span class="cm">// Compare and merge back into arr[]</span>
+}
+
+<span class="kw">void</span> <span class="fn">mergeSort</span>(<span class="kw">int</span> arr[], <span class="kw">int</span> l, <span class="kw">int</span> r) {
+    <span class="kw">if</span> (l &lt; r) {
+        <span class="kw">int</span> m = l + (r - l) / <span class="nm">2</span>;
+        <span class="fn">mergeSort</span>(arr, l, m);
+        <span class="fn">mergeSort</span>(arr, m+<span class="nm">1</span>, r);
+        <span class="fn">merge</span>(arr, l, m, r);
+    }
+}</div>
+<table class="complexity-table">
+<tr><th>Algorithm</th><th>Best</th><th>Average</th><th>Worst</th><th>Space</th></tr>
+<tr><td>Merge Sort</td><td>O(n log n)</td><td>O(n log n)</td><td>O(n log n)</td><td>O(n)</td></tr>
+<tr><td>Quick Sort</td><td>O(n log n)</td><td>O(n log n)</td><td>O(n²)</td><td>O(log n)</td></tr>
+<tr><td>Heap Sort</td><td>O(n log n)</td><td>O(n log n)</td><td>O(n log n)</td><td>O(1)</td></tr>
+</table>`
+      }
+    ],
+    quizzes: [
+      { q: "Which sorting algorithm is most efficient for nearly-sorted arrays?", opts: ["Quick Sort", "Bubble Sort", "Insertion Sort", "Selection Sort"], ans: 2, exp: "Insertion Sort achieves O(n) on nearly-sorted data because few elements need to be moved. Each element is close to its final position." },
+      { q: "What is the worst-case time complexity of Merge Sort?", opts: ["O(n²)", "O(n log n)", "O(n)", "O(log n)"], ans: 1, exp: "Merge Sort always has O(n log n) complexity — best, average, and worst case. It always divides in half and merges, regardless of input order." },
+      { q: "Which sorting algorithm is NOT stable?", opts: ["Merge Sort", "Insertion Sort", "Bubble Sort", "Quick Sort"], ans: 3, exp: "Quick Sort is not stable — elements with equal keys may be reordered during partitioning. Merge Sort, Insertion Sort, and Bubble Sort preserve relative order of equal elements." },
+      { q: "What is the space complexity of Merge Sort?", opts: ["O(1)", "O(log n)", "O(n)", "O(n log n)"], ans: 2, exp: "Merge Sort requires O(n) auxiliary space for the temporary arrays used during the merge step. This is its main disadvantage over in-place algorithms." },
+      { q: "The lower bound for comparison-based sorting algorithms is:", opts: ["O(n)", "O(n²)", "Ω(n log n)", "O(1)"], ans: 2, exp: "It's mathematically proven that no comparison-based sorting algorithm can do better than Ω(n log n) in the worst case. Non-comparison sorts (Counting, Radix) can break this bound." }
+    ]
+  },
+  {
+    id: 9,
+    title: "Searching Algorithms",
+    desc: "Linear search, Binary search, and advanced search techniques with complexity analysis.",
+    color: "#22d3ee",
+    tags: ["Algorithms", "Search"],
+    lessons: [
+      {
+        title: "Linear Search",
+        duration: "5 min",
+        summary: "Linear Search (Sequential Search) is the simplest search algorithm. It checks every element one by one from start to end until the target is found or the array is exhausted. Simple but inefficient for large datasets.",
+        takeaways: [
+          "Checks elements one by one: O(n) worst case, O(1) best case.",
+          "Works on unsorted data — no preprocessing required.",
+          "Best when: small dataset, data is unsorted, searching once only.",
+          "Average case: O(n/2) ≈ O(n).",
+          "Space complexity: O(1) — no extra memory needed."
+        ],
+        content: `<div class="code-block"><span class="cm">// Linear Search</span>
+<span class="kw">int</span> <span class="fn">linearSearch</span>(<span class="kw">int</span> arr[], <span class="kw">int</span> n, <span class="kw">int</span> key) {
+    <span class="kw">for</span> (<span class="kw">int</span> i = <span class="nm">0</span>; i &lt; n; i++) {
+        <span class="kw">if</span> (arr[i] == key)
+            <span class="kw">return</span> i; <span class="cm">// Found at index i</span>
+    }
+    <span class="kw">return</span> -<span class="nm">1</span>; <span class="cm">// Not found</span>
+}</div>
+<div class="content-block">
+<h3>Example</h3>
+<p>Array: [10, 50, 30, 70, 80, 20, 90], key = 70. Linear search checks: 10 ≠ 70, 50 ≠ 70, 30 ≠ 70, 70 = 70 → found at index 3!</p>
+</div>`
+      },
+      {
+        title: "Binary Search",
+        duration: "7 min",
+        summary: "Binary Search is a dramatically more efficient search algorithm for sorted arrays. By always comparing the target to the middle element, it eliminates half the remaining search space at each step, achieving O(log n) performance.",
+        takeaways: [
+          "Prerequisite: array MUST be sorted.",
+          "O(log n) worst case — 1 billion elements needs only ~30 comparisons.",
+          "Works by repeatedly halving the search interval.",
+          "Returns index of target, or -1 if not found.",
+          "Can be implemented iteratively (O(1) space) or recursively (O(log n) stack space)."
+        ],
+        content: `<div class="code-block"><span class="cm">// Binary Search (Iterative)</span>
+<span class="kw">int</span> <span class="fn">binarySearch</span>(<span class="kw">int</span> arr[], <span class="kw">int</span> n, <span class="kw">int</span> key) {
+    <span class="kw">int</span> low = <span class="nm">0</span>, high = n - <span class="nm">1</span>;
+    <span class="kw">while</span> (low &lt;= high) {
+        <span class="kw">int</span> mid = low + (high - low) / <span class="nm">2</span>;
+        <span class="kw">if</span> (arr[mid] == key) <span class="kw">return</span> mid;
+        <span class="kw">else if</span> (arr[mid] &lt; key) low = mid + <span class="nm">1</span>;
+        <span class="kw">else</span> high = mid - <span class="nm">1</span>;
+    }
+    <span class="kw">return</span> -<span class="nm">1</span>;
+}</div>
+<div class="info-box"><div class="info-box-icon">⚡</div><div>Binary search on 1,000,000 elements takes at most 20 comparisons. Linear search could take 1,000,000. This is the power of O(log n).</div></div>`
+      },
+      {
+        title: "Advanced Search Algorithms",
+        duration: "6 min",
+        summary: "Beyond binary search, specialized algorithms like Jump Search, Interpolation Search, and Fibonacci Search offer different trade-offs. They work on specific data distributions for better practical performance.",
+        takeaways: [
+          "Jump Search: O(√n) — jump in blocks, then linear search. Good for sorted arrays.",
+          "Interpolation Search: O(log log n) average for uniformly distributed data.",
+          "Ternary Search: divides into 3 parts — O(log₃ n), slightly slower than binary.",
+          "Exponential Search: O(log n) — good for unbounded/infinite arrays.",
+          "Fibonacci Search: uses Fibonacci numbers to divide. O(log n), no division needed."
+        ],
+        content: `<table class="complexity-table">
+<tr><th>Algorithm</th><th>Best</th><th>Average</th><th>Worst</th><th>Sorted?</th></tr>
+<tr><td>Linear</td><td>O(1)</td><td>O(n)</td><td>O(n)</td><td>No</td></tr>
+<tr><td>Binary</td><td>O(1)</td><td>O(log n)</td><td>O(log n)</td><td>Yes</td></tr>
+<tr><td>Jump</td><td>O(1)</td><td>O(√n)</td><td>O(√n)</td><td>Yes</td></tr>
+<tr><td>Interpolation</td><td>O(1)</td><td>O(log log n)</td><td>O(n)</td><td>Yes</td></tr>
+</table>`
+      }
+    ],
+    quizzes: [
+      { q: "What is the main prerequisite for Binary Search?", opts: ["The array must be stored in a linked list", "The array must be sorted", "The array must have no duplicates", "The array must be of even length"], ans: 1, exp: "Binary Search works by comparing the target with the middle element and deciding which half to explore. This only works if the array is sorted." },
+      { q: "What is the worst-case time complexity of Binary Search?", opts: ["O(n)", "O(n²)", "O(log n)", "O(1)"], ans: 2, exp: "Binary Search halves the search space at each step. To search n elements, we need at most log₂(n) steps — O(log n)." },
+      { q: "In Binary Search, if arr[mid] < key, what do you do next?", opts: ["Search left half: set high = mid - 1", "Search right half: set low = mid + 1", "Return mid", "Start from beginning"], ans: 1, exp: "If arr[mid] < key, the target must be in the right half (higher values). Update low = mid + 1 to search only the right portion." },
+      { q: "When should you prefer Linear Search over Binary Search?", opts: ["When the array is very large", "When you need O(log n) performance", "When the data is unsorted or the dataset is very small", "Always — it's simpler"], ans: 2, exp: "Linear Search doesn't require sorted data and is simpler to implement. For small datasets or unsorted data, the overhead of sorting for binary search isn't worth it." },
+      { q: "What is the time complexity of Jump Search?", opts: ["O(n)", "O(log n)", "O(√n)", "O(n²)"], ans: 2, exp: "Jump Search works by jumping ahead by √n steps, then doing linear search in the found block. Total: √n jumps + √n linear steps = O(√n)." }
+    ]
+  },
+  {
+    id: 10,
+    title: "Graph Data Structure",
+    desc: "Vertices, edges, graph types, representations, and traversal algorithms.",
+    color: "#e879f9",
+    tags: ["Non-Linear", "Networks"],
+    lessons: [
+      {
+        title: "Graph Fundamentals",
+        duration: "6 min",
+        summary: "A Graph G(V, E) consists of a set of Vertices (nodes) and Edges (connections). Graphs model any network — social connections, road maps, web links, computer networks, and even football player interactions.",
+        takeaways: [
+          "Graph G = (V, E): V = set of vertices, E = set of edges.",
+          "Vertices can be labeled or unlabeled.",
+          "Edges connect two vertices; can be directed (one-way) or undirected (two-way).",
+          "Degree of a vertex: number of edges connected to it.",
+          "Adjacent vertices: vertices directly connected by an edge."
+        ],
+        content: `<div class="content-block">
+<h3>Real-World Graph Examples</h3>
+<p><strong>Social Networks:</strong> People = vertices, friendships = edges. Facebook is an undirected graph; Twitter follows are a directed graph.</p>
+<p><strong>Road Maps:</strong> Cities = vertices, roads = edges (with weights = distances).</p>
+<p><strong>Web:</strong> Pages = vertices, hyperlinks = directed edges.</p>
+</div>
+<div class="info-box"><div class="info-box-icon">⚽</div><div>In sports analytics, players are vertices and their on-field interactions (passes, coverage) are edges. Graph analysis reveals team connectivity patterns.</div></div>`
+      },
+      {
+        title: "Types of Graphs",
+        duration: "7 min",
+        summary: "Graphs come in many varieties: directed/undirected, weighted/unweighted, connected/disconnected, cyclic/acyclic. Understanding these types is essential for choosing the right graph algorithm.",
+        takeaways: [
+          "Undirected Graph: edges have no direction (A-B = B-A).",
+          "Directed Graph (Digraph): edges have direction (A→B ≠ B→A).",
+          "Weighted Graph: edges have numerical weights (e.g., distances).",
+          "DAG (Directed Acyclic Graph): directed with no cycles — used in scheduling.",
+          "Complete Graph: every pair of vertices is connected by an edge."
+        ],
+        content: `<table class="complexity-table">
+<tr><th>Type</th><th>Description</th><th>Use Case</th></tr>
+<tr><td>Undirected</td><td>Bidirectional edges</td><td>Social networks, roads</td></tr>
+<tr><td>Directed</td><td>One-way edges</td><td>Web links, Twitter</td></tr>
+<tr><td>Weighted</td><td>Edges have values</td><td>Maps, routing</td></tr>
+<tr><td>DAG</td><td>Directed, no cycles</td><td>Task scheduling, compilation</td></tr>
+<tr><td>Complete</td><td>Every vertex connected to all others</td><td>Tournament brackets</td></tr>
+</table>`
+      },
+      {
+        title: "Graph Representations",
+        duration: "7 min",
+        summary: "Graphs can be stored in two primary ways: Adjacency Matrix (2D array) and Adjacency List (array of lists). Each has different memory and time trade-offs depending on graph density.",
+        takeaways: [
+          "Adjacency Matrix: V×V matrix, matrix[i][j]=1 if edge exists. O(V²) space.",
+          "Adjacency List: array of lists, each list = neighbors. O(V+E) space.",
+          "Matrix: O(1) edge lookup; List: O(degree) lookup.",
+          "Dense graphs (many edges): Matrix is efficient.",
+          "Sparse graphs (few edges): List is more memory-efficient."
+        ],
+        content: `<div class="code-block"><span class="cm">// Adjacency List using vector</span>
+<span class="kw">vector</span>&lt;<span class="kw">int</span>&gt; adj[<span class="nm">7</span>]; <span class="cm">// 7 vertices</span>
+
+<span class="cm">// Add edge A-B (0-indexed)</span>
+adj[<span class="nm">0</span>].<span class="fn">push_back</span>(<span class="nm">1</span>);
+adj[<span class="nm">1</span>].<span class="fn">push_back</span>(<span class="nm">0</span>); <span class="cm">// undirected</span>
+
+<span class="cm">// Adjacency Matrix</span>
+<span class="kw">int</span> matrix[<span class="nm">7</span>][<span class="nm">7</span>] = {<span class="nm">0</span>};
+matrix[<span class="nm">0</span>][<span class="nm">1</span>] = <span class="nm">1</span>;
+matrix[<span class="nm">1</span>][<span class="nm">0</span>] = <span class="nm">1</span>;</div>`
+      },
+      {
+        title: "Graph Traversal: BFS & DFS",
+        duration: "8 min",
+        summary: "BFS (Breadth-First Search) uses a queue to explore level by level. DFS (Depth-First Search) uses a stack (or recursion) to explore as deep as possible before backtracking. Both are O(V+E).",
+        takeaways: [
+          "BFS: uses queue, explores level by level, finds shortest path in unweighted graphs.",
+          "DFS: uses stack/recursion, explores depth-first, used in topological sort and cycle detection.",
+          "Both: O(V+E) time, O(V) space for visited array.",
+          "BFS is preferred for shortest path; DFS for connectivity and maze solving.",
+          "Both require a visited[] array to prevent infinite loops in cyclic graphs."
+        ],
+        content: `<div class="code-block"><span class="cm">// BFS Traversal</span>
+<span class="kw">void</span> <span class="fn">BFS</span>(<span class="kw">int</span> start, vector&lt;<span class="kw">int</span>&gt; adj[], <span class="kw">int</span> V) {
+    <span class="kw">bool</span> visited[V] = {<span class="kw">false</span>};
+    queue&lt;<span class="kw">int</span>&gt; q;
+    visited[start] = <span class="kw">true</span>;
+    q.<span class="fn">push</span>(start);
+    <span class="kw">while</span> (!q.<span class="fn">empty</span>()) {
+        <span class="kw">int</span> v = q.<span class="fn">front</span>(); q.<span class="fn">pop</span>();
+        <span class="fn">cout</span> &lt;&lt; v &lt;&lt; <span class="st">" "</span>;
+        <span class="kw">for</span> (<span class="kw">int</span> u : adj[v])
+            <span class="kw">if</span> (!visited[u]) {
+                visited[u] = <span class="kw">true</span>;
+                q.<span class="fn">push</span>(u);
+            }
+    }
+}</div>`
+      }
+    ],
+    quizzes: [
+      { q: "What does G(V, E) represent in a graph?", opts: ["Vertices only", "Edges only", "A graph with vertex set V and edge set E", "Graph with values and elements"], ans: 2, exp: "G(V, E) is the formal notation for a graph where V is the set of vertices (nodes) and E is the set of edges (connections between vertices)." },
+      { q: "What type of graph has edges with no direction?", opts: ["Directed Graph", "DAG", "Undirected Graph", "Complete Graph"], ans: 2, exp: "In an undirected graph, edges have no direction — if A is connected to B, then B is equally connected to A. Social network friendships are an example." },
+      { q: "Which graph representation uses O(V²) space?", opts: ["Adjacency List", "Edge List", "Adjacency Matrix", "Incidence Matrix"], ans: 2, exp: "Adjacency Matrix uses a V×V 2D array. For a graph with 1000 vertices, that's 1,000,000 cells — O(V²) space regardless of the number of edges." },
+      { q: "Which traversal algorithm uses a Queue?", opts: ["DFS (Depth-First Search)", "BFS (Breadth-First Search)", "Binary Search", "Topological Sort"], ans: 1, exp: "BFS uses a queue to ensure nodes are explored in order of their distance from the source (level by level). DFS uses a stack or recursion." },
+      { q: "What is a DAG?", opts: ["Double Adjacency Graph", "Dynamic Acyclic Graph", "Directed Acyclic Graph", "Dense Array Graph"], ans: 2, exp: "DAG = Directed Acyclic Graph. It's a directed graph with no cycles. Used in task scheduling (dependencies), build systems, and representing expression trees." }
+    ]
+  }
+];
+
+// ═══════════════════════════════════════════════════════════════
+//  STATE
+// ═══════════════════════════════════════════════════════════════
+let state = {
+  completedTopics: new Set(),
+  completedLessons: {}, // topicId -> Set of lesson indices
+  quizScores: {}, // topicId -> { score, total }
+  currentTopic: null,
+  currentLesson: 0,
+  currentQuiz: { topicId: null, qi: 0, selected: null, answered: false, score: 0 }
+};
+
+// Load from sessionStorage
+try {
+  const saved = sessionStorage.getItem('bsd211_state');
+  if (saved) {
+    const s = JSON.parse(saved);
+    state.completedTopics = new Set(s.completedTopics || []);
+    state.completedLessons = {};
+    for (const k in (s.completedLessons||{})) {
+      state.completedLessons[k] = new Set(s.completedLessons[k]);
+    }
+    state.quizScores = s.quizScores || {};
+  }
+} catch(e) {}
+
+function saveState() {
+  try {
+    const s = {
+      completedTopics: [...state.completedTopics],
+      completedLessons: {},
+      quizScores: state.quizScores
+    };
+    for (const k in state.completedLessons) {
+      s.completedLessons[k] = [...state.completedLessons[k]];
+    }
+    sessionStorage.setItem('bsd211_state', JSON.stringify(s));
+  } catch(e) {}
+}
+
+// ═══════════════════════════════════════════════════════════════
+//  HELPERS
+// ═══════════════════════════════════════════════════════════════
+function showScreen(id) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+}
+
+function getCompletedLessons(topicId) {
+  return state.completedLessons[topicId] || new Set();
+}
+
+// ═══════════════════════════════════════════════════════════════
+//  DASHBOARD
+// ═══════════════════════════════════════════════════════════════
+function renderDashboard() {
+  const grid = document.getElementById('topics-grid');
+  const colors = TOPICS.map(t => t.color);
+
+  grid.innerHTML = TOPICS.map((topic, i) => {
+    const done = state.completedTopics.has(topic.id);
+    const completed = getCompletedLessons(topic.id);
+    const lessonProgress = Math.round((completed.size / topic.lessons.length) * 100);
+    const qs = state.quizScores[topic.id];
+    const isLocked = false; // all unlocked for this platform
+
+    const badge = done
+      ? `<span class="card-badge badge-done">✓ Done</span>`
+      : `<span class="card-badge badge-new">New</span>`;
+
+    return `<div class="topic-card ${done ? 'completed' : ''} fade-up fade-up-${(i%4)+1}"
+      style="--card-color: ${topic.color}"
+      onclick="openTopic(${i})">
+      <div class="card-header">
+        <div class="topic-num">TOPIC ${String(topic.id).padStart(2,'0')}</div>
+        ${badge}
+      </div>
+      <div class="topic-title">${topic.title}</div>
+      <div class="topic-desc">${topic.desc}</div>
+      <div class="tag-row">${topic.tags.map(t => `<span class="tag">${t}</span>`).join('')}</div>
+      <div class="card-footer">
+        <span>${topic.lessons.length} lessons · ${topic.quizzes.length} quiz Q</span>
+        <div style="display:flex;align-items:center;gap:8px">
+          ${qs ? `<span style="color:var(--accent);font-size:0.7rem">${qs.score}/${qs.total}</span>` : ''}
+          <div class="mini-progress">
+            <div class="mini-progress-fill" style="width:${lessonProgress}%;background:${topic.color}"></div>
+          </div>
+        </div>
+      </div>
+    </div>`;
+  }).join('');
+
+  // Update top progress
+  const done = state.completedTopics.size;
+  document.getElementById('dash-progress-text').textContent = `${done} / 10 topics`;
+  document.getElementById('dash-progress-bar').style.width = `${done * 10}%`;
+}
+
+function showDashboard() {
+  showScreen('screen-dashboard');
+  renderDashboard();
+}
+
+// ═══════════════════════════════════════════════════════════════
+//  LESSON SCREEN
+// ═══════════════════════════════════════════════════════════════
+function openTopic(topicIndex) {
+  state.currentTopic = topicIndex;
+  state.currentLesson = 0;
+  showScreen('screen-lesson');
+  renderLesson();
+}
+
+function renderLesson() {
+  const topic = TOPICS[state.currentTopic];
+  const li = state.currentLesson;
+  const lesson = topic.lessons[li];
+  const completed = getCompletedLessons(topic.id);
+
+  // Sidebar
+  document.getElementById('sidebar-topic-name').textContent = topic.title;
+  document.getElementById('sidebar-lesson-list').innerHTML = [
+    ...topic.lessons.map((l, i) => {
+      const isDone = completed.has(i);
+      const isActive = i === li;
+      return `<div class="sidebar-lesson-item ${isActive ? 'active' : ''} ${isDone ? 'done' : ''}"
+        onclick="jumpToLesson(${i})">
+        <div class="lesson-dot ${isDone && !isActive ? 'done-dot' : ''}">${isDone ? '✓' : i+1}</div>
+        <span>${l.title}</span>
+      </div>`;
+    }),
+    `<div class="sidebar-lesson-item" onclick="openQuiz(${state.currentTopic})" style="margin-top:12px">
+      <div class="lesson-dot" style="border-color:var(--accent3);color:var(--accent3)">Q</div>
+      <span style="color:var(--accent3)">Take Quiz</span>
+    </div>`
+  ].join('');
+
+  // Main content
+  const isFirst = li === 0;
+  const isLast = li === topic.lessons.length - 1;
+
+  document.getElementById('lesson-main-content').innerHTML = `
+    <div class="lesson-overline fade-up">Topic ${topic.id} · Lesson ${li+1} of ${topic.lessons.length}</div>
+    <div class="lesson-title fade-up fade-up-1">${lesson.title}</div>
+    <div class="lesson-meta fade-up fade-up-1">⏱ ${lesson.duration} read</div>
+
+    <div class="lesson-summary-box fade-up fade-up-2">${lesson.summary}</div>
+
+    <div class="fade-up fade-up-2">
+      <div class="section-label">Key Takeaways</div>
+      <div class="key-takeaways">
+        ${lesson.takeaways.map((t, i) => `
+          <div class="takeaway-item">
+            <div class="takeaway-num">${i+1}</div>
+            <div>${t}</div>
+          </div>`).join('')}
+      </div>
+    </div>
+
+    <div class="fade-up fade-up-3">
+      <div class="section-label">Deep Dive</div>
+      ${lesson.content}
+    </div>
+
+    <div class="lesson-nav fade-up fade-up-4">
+      <button class="btn btn-ghost" ${isFirst ? 'onclick="showDashboard()"' : `onclick="jumpToLesson(${li-1})"`}>
+        ← ${isFirst ? 'All Topics' : 'Previous'}
+      </button>
+      <div style="display:flex;gap:12px">
+        ${isLast ? `
+          <button class="btn btn-quiz" onclick="openQuiz(${state.currentTopic})">
+            📝 Take Quiz
+          </button>` : ''}
+        <button class="btn btn-primary" onclick="completeLesson(${li})">
+          ${isLast ? 'Finish Topic' : 'Next Lesson →'}
+        </button>
+      </div>
+    </div>
+  `;
+}
+
+function jumpToLesson(i) {
+  state.currentLesson = i;
+  renderLesson();
+  document.querySelector('.lesson-main')?.scrollTo(0, 0);
+}
+
+function completeLesson(li) {
+  const topic = TOPICS[state.currentTopic];
+  if (!state.completedLessons[topic.id]) state.completedLessons[topic.id] = new Set();
+  state.completedLessons[topic.id].add(li);
+  saveState();
+
+  const isLast = li === topic.lessons.length - 1;
+  if (isLast) {
+    openQuiz(state.currentTopic);
+  } else {
+    state.currentLesson = li + 1;
+    renderLesson();
+  }
+}
+
+// ═══════════════════════════════════════════════════════════════
+//  QUIZ
+// ═══════════════════════════════════════════════════════════════
+function openQuiz(topicIndex) {
+  state.currentTopic = topicIndex;
+  state.currentQuiz = { topicId: TOPICS[topicIndex].id, qi: 0, selected: null, answered: false, score: 0 };
+  showScreen('screen-quiz');
+  document.getElementById('quiz-back-btn').onclick = () => {
+    showScreen('screen-lesson');
+    renderLesson();
+  };
+  renderQuestion();
+}
+
+function renderQuestion() {
+  const topic = TOPICS[state.currentTopic];
+  const { qi } = state.currentQuiz;
+  const total = topic.quizzes.length;
+  const q = topic.quizzes[qi];
+
+  document.getElementById('quiz-prog-label').textContent = `Q ${qi+1} / ${total}`;
+  document.getElementById('quiz-q-fill').style.width = `${((qi) / total) * 100}%`;
+
+  document.getElementById('quiz-body').innerHTML = `
+    <div class="question-card">
+      <div class="q-type-badge">Multiple Choice</div>
+      <div class="question-text">${q.q}</div>
+      <div class="options-list" id="options-list">
+        ${q.opts.map((opt, i) => `
+          <button class="option-btn" id="opt-${i}" onclick="selectOption(${i})">
+            <div class="option-letter">${'ABCD'[i]}</div>
+            <span>${opt}</span>
+          </button>`).join('')}
+      </div>
+      <div class="feedback-panel" id="feedback-panel"></div>
+    </div>
+    <div class="quiz-actions">
+      <button class="btn btn-primary" id="next-btn" onclick="nextQuestion()" style="display:none">
+        ${qi + 1 < total ? 'Next Question →' : 'See Results'}
+      </button>
+    </div>
+  `;
+}
+
+function selectOption(i) {
+  if (state.currentQuiz.answered) return;
+  state.currentQuiz.answered = true;
+  state.currentQuiz.selected = i;
+
+  const topic = TOPICS[state.currentTopic];
+  const q = topic.quizzes[state.currentQuiz.qi];
+  const correct = i === q.ans;
+  if (correct) state.currentQuiz.score++;
+
+  // Update buttons
+  for (let j = 0; j < q.opts.length; j++) {
+    const btn = document.getElementById(`opt-${j}`);
+    btn.disabled = true;
+    if (j === q.ans) btn.classList.add('correct');
+    else if (j === i && !correct) btn.classList.add('wrong');
+  }
+
+  // Show feedback
+  const fb = document.getElementById('feedback-panel');
+  fb.className = `feedback-panel ${correct ? 'correct' : 'wrong'}`;
+  fb.innerHTML = `<div class="feedback-title">${correct ? '✅ Correct!' : '❌ Incorrect'}</div>
+    <div>${q.exp}</div>`;
+
+  document.getElementById('next-btn').style.display = 'block';
+}
+
+function nextQuestion() {
+  state.currentQuiz.qi++;
+  state.currentQuiz.answered = false;
+  state.currentQuiz.selected = null;
+
+  const topic = TOPICS[state.currentTopic];
+  if (state.currentQuiz.qi >= topic.quizzes.length) {
+    showResults();
+  } else {
+    renderQuestion();
+  }
+}
+
+function showResults() {
+  const topic = TOPICS[state.currentTopic];
+  const { score } = state.currentQuiz;
+  const total = topic.quizzes.length;
+  const pct = Math.round((score / total) * 100);
+
+  // Save score
+  state.quizScores[topic.id] = { score, total };
+  if (pct >= 60) state.completedTopics.add(topic.id);
+  saveState();
+
+  const ringClass = pct >= 80 ? 'great' : pct >= 60 ? 'ok' : 'retry';
+  const message = pct >= 80
+    ? 'Excellent work! You have a strong grasp of this topic.'
+    : pct >= 60
+    ? 'Good effort! Review the lessons for any missed concepts.'
+    : 'Keep practicing! Revisit the lessons and try again.';
+
+  const adaptiveMsg = pct < 60
+    ? `<div style="background:rgba(255,107,107,0.06);border:1px solid rgba(255,107,107,0.2);border-radius:8px;padding:16px 20px;margin:20px 0;font-size:0.88rem;color:#ffaaaa">
+        <strong>Adaptive Tip:</strong> Your score suggests reviewing the key concepts. Focus on the Key Takeaways and Deep Dive sections before retrying.
+      </div>`
+    : pct < 80
+    ? `<div style="background:rgba(255,179,71,0.06);border:1px solid rgba(255,179,71,0.2);border-radius:8px;padding:16px 20px;margin:20px 0;font-size:0.88rem;color:#ffd580">
+        <strong>Adaptive Tip:</strong> Good progress! You might want to revisit one or two lessons to solidify your understanding before moving on.
+      </div>`
+    : `<div style="background:rgba(79,255,176,0.06);border:1px solid rgba(79,255,176,0.2);border-radius:8px;padding:16px 20px;margin:20px 0;font-size:0.88rem;color:#8fffd4">
+        <strong>Adaptive Tip:</strong> Outstanding! You're ready to advance to the next topic.
+      </div>`;
+
+  const nextTopicIndex = state.currentTopic + 1;
+  const hasNext = nextTopicIndex < TOPICS.length;
+
+  document.getElementById('quiz-body').innerHTML = `
+    <div class="results-card">
+      <div class="score-ring ${ringClass}">
+        <div class="score-num">${pct}%</div>
+        <div class="score-label">SCORE</div>
+      </div>
+      <div class="results-heading">${score} / ${total} Correct</div>
+      <div class="results-sub">${message}</div>
+      ${adaptiveMsg}
+      <div class="results-btns">
+        <button class="btn btn-ghost" onclick="openQuiz(${state.currentTopic})">↻ Retry Quiz</button>
+        <button class="btn btn-ghost" onclick="showScreen('screen-lesson');renderLesson()">📖 Review Lessons</button>
+        ${hasNext && pct >= 60 ? `<button class="btn btn-primary" onclick="openTopic(${nextTopicIndex})">Next Topic →</button>` : ''}
+        <button class="btn btn-quiz" onclick="showDashboard()">🏠 Dashboard</button>
+      </div>
+    </div>
+  `;
+
+  document.getElementById('quiz-prog-label').textContent = 'Results';
+  document.getElementById('quiz-q-fill').style.width = '100%';
+}
+
+// ═══════════════════════════════════════════════════════════════
+//  INIT
+// ═══════════════════════════════════════════════════════════════
+renderDashboard();
+</script>
+</body>
+</html>

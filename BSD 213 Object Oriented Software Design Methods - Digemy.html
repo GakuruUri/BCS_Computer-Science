@@ -1,0 +1,774 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Software Design & OOP — Microlearning Platform</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,wght@0,300;0,400;0,500;0,600;1,400&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #0d0f12;
+    --bg2: #13161b;
+    --bg3: #1a1e26;
+    --bg4: #222733;
+    --surface: #1e222c;
+    --border: rgba(255,255,255,0.07);
+    --border2: rgba(255,255,255,0.12);
+    --text: #e8eaf0;
+    --text2: #8b90a0;
+    --text3: #5c6070;
+    --accent: #6c8fff;
+    --accent-dim: rgba(108,143,255,0.12);
+    --accent-glow: rgba(108,143,255,0.25);
+    --success: #4ade80;
+    --success-dim: rgba(74,222,128,0.1);
+    --error: #f87171;
+    --error-dim: rgba(248,113,113,0.1);
+    --warn: #fbbf24;
+    --warn-dim: rgba(251,191,36,0.1);
+    --radius: 12px;
+    --radius-sm: 8px;
+    --font: 'DM Sans', sans-serif;
+    --mono: 'DM Mono', monospace;
+    --sidebar-w: 230px;
+    --header-h: 58px;
+  }
+
+  html, body { height: 100%; }
+
+  body {
+    font-family: var(--font);
+    background: var(--bg);
+    color: var(--text);
+    font-size: 14px;
+    line-height: 1.6;
+    overflow: hidden;
+  }
+
+  /* ── Scrollbar ── */
+  ::-webkit-scrollbar { width: 4px; height: 4px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: var(--border2); border-radius: 2px; }
+
+  /* ── Layout ── */
+  #app { display: flex; flex-direction: column; height: 100vh; }
+
+  #header {
+    height: var(--header-h);
+    min-height: var(--header-h);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 24px;
+    border-bottom: 1px solid var(--border);
+    background: var(--bg);
+    position: relative;
+    z-index: 10;
+  }
+
+  .logo-wrap { display: flex; align-items: center; gap: 10px; }
+  .logo-icon {
+    width: 32px; height: 32px;
+    background: var(--accent);
+    border-radius: 8px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 16px; font-weight: 600; color: var(--bg);
+  }
+  .logo-text { font-size: 15px; font-weight: 600; color: var(--text); }
+  .logo-sub { font-size: 11px; color: var(--text3); font-family: var(--mono); }
+
+  .header-right { display: flex; align-items: center; gap: 12px; }
+  .progress-chip {
+    display: flex; align-items: center; gap: 8px;
+    background: var(--bg3); border: 1px solid var(--border);
+    border-radius: 999px; padding: 5px 14px; font-size: 12px; color: var(--text2);
+  }
+  .progress-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--accent); }
+
+  #progress-track {
+    position: absolute; bottom: 0; left: 0; right: 0;
+    height: 2px; background: var(--border);
+  }
+  #progress-fill {
+    height: 100%; background: linear-gradient(90deg, var(--accent), #a78bfa);
+    transition: width 0.5s cubic-bezier(.4,0,.2,1);
+    box-shadow: 0 0 8px var(--accent-glow);
+  }
+
+  #body { display: flex; flex: 1; overflow: hidden; }
+
+  /* ── Sidebar ── */
+  #sidebar {
+    width: var(--sidebar-w);
+    min-width: var(--sidebar-w);
+    background: var(--bg);
+    border-right: 1px solid var(--border);
+    overflow-y: auto;
+    padding: 16px 0;
+  }
+
+  .sb-section {
+    font-family: var(--mono);
+    font-size: 9px;
+    letter-spacing: .12em;
+    text-transform: uppercase;
+    color: var(--text3);
+    padding: 12px 20px 6px;
+  }
+
+  .sb-item {
+    display: flex; align-items: center; gap: 10px;
+    padding: 8px 20px;
+    cursor: pointer;
+    border-left: 2px solid transparent;
+    transition: all .15s;
+    color: var(--text2);
+    font-size: 13px;
+  }
+  .sb-item:hover { background: var(--bg3); color: var(--text); }
+  .sb-item.active { background: var(--accent-dim); color: var(--accent); border-left-color: var(--accent); }
+  .sb-item.done { color: var(--success); }
+  .sb-item.done .sb-num { background: var(--success-dim); color: var(--success); }
+
+  .sb-num {
+    width: 22px; height: 22px; min-width: 22px;
+    border-radius: 6px;
+    background: var(--bg3);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 10px; font-weight: 600; font-family: var(--mono);
+    transition: all .15s;
+  }
+  .sb-item.active .sb-num { background: var(--accent); color: var(--bg); }
+
+  .sb-label { flex: 1; line-height: 1.3; font-size: 12.5px; }
+
+  /* ── Main content ── */
+  #content {
+    flex: 1;
+    overflow-y: auto;
+    padding: 28px 32px;
+    background: var(--bg);
+  }
+
+  /* ── Home ── */
+  .home-hero {
+    background: linear-gradient(135deg, var(--bg3) 0%, var(--bg2) 100%);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 28px 32px;
+    margin-bottom: 24px;
+    position: relative;
+    overflow: hidden;
+  }
+  .home-hero::before {
+    content: '';
+    position: absolute;
+    top: -40px; right: -40px;
+    width: 200px; height: 200px;
+    background: radial-gradient(circle, var(--accent-glow) 0%, transparent 70%);
+    pointer-events: none;
+  }
+  .home-hero h1 { font-size: 22px; font-weight: 600; margin-bottom: 6px; color: var(--text); }
+  .home-hero p { color: var(--text2); font-size: 13px; }
+
+  .stats-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 24px; }
+  .stat-box {
+    background: var(--bg2); border: 1px solid var(--border);
+    border-radius: var(--radius-sm); padding: 14px 16px; text-align: center;
+  }
+  .stat-n { font-size: 24px; font-weight: 600; color: var(--text); font-family: var(--mono); }
+  .stat-l { font-size: 11px; color: var(--text3); margin-top: 2px; }
+
+  .section-label {
+    font-family: var(--mono); font-size: 10px; letter-spacing: .1em;
+    text-transform: uppercase; color: var(--text3); margin-bottom: 12px;
+  }
+
+  .module-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 10px; }
+  .module-card {
+    background: var(--bg2); border: 1px solid var(--border);
+    border-radius: var(--radius-sm); padding: 14px 16px;
+    cursor: pointer; transition: all .2s;
+  }
+  .module-card:hover { border-color: var(--accent); transform: translateY(-2px); background: var(--bg3); }
+  .module-card.done { border-color: rgba(74,222,128,0.3); }
+  .mc-num { font-family: var(--mono); font-size: 10px; color: var(--accent); margin-bottom: 5px; font-weight: 500; }
+  .mc-num.done-num { color: var(--success); }
+  .mc-title { font-size: 13px; font-weight: 500; color: var(--text); line-height: 1.3; margin-bottom: 8px; }
+  .mc-meta { font-size: 11px; color: var(--text3); }
+
+  /* ── Lesson view ── */
+  .lesson-topbar {
+    display: flex; align-items: center; justify-content: space-between;
+    margin-bottom: 22px;
+  }
+  .tag-row { display: flex; gap: 8px; flex-wrap: wrap; }
+  .tag {
+    font-size: 11px; padding: 3px 10px;
+    border-radius: 999px; font-family: var(--mono); font-weight: 500;
+    border: 1px solid var(--border2);
+  }
+  .tag-blue { background: var(--accent-dim); color: var(--accent); border-color: rgba(108,143,255,.25); }
+  .tag-amber { background: var(--warn-dim); color: var(--warn); border-color: rgba(251,191,36,.25); }
+  .tag-green { background: var(--success-dim); color: var(--success); border-color: rgba(74,222,128,.25); }
+
+  .nav-btns { display: flex; gap: 8px; }
+
+  .card {
+    background: var(--bg2); border: 1px solid var(--border);
+    border-radius: var(--radius); padding: 22px 24px;
+    margin-bottom: 16px;
+  }
+  .card-label {
+    font-family: var(--mono); font-size: 10px; letter-spacing: .1em;
+    text-transform: uppercase; color: var(--text3); margin-bottom: 10px;
+  }
+  .card h2 { font-size: 18px; font-weight: 600; margin-bottom: 10px; color: var(--text); }
+  .card p { color: var(--text2); line-height: 1.7; font-size: 13.5px; }
+
+  .takeaways { list-style: none; margin-top: 4px; }
+  .takeaways li {
+    display: flex; align-items: flex-start; gap: 10px;
+    padding: 9px 0; border-bottom: 1px solid var(--border);
+    font-size: 13px; color: var(--text2); line-height: 1.55;
+  }
+  .takeaways li:last-child { border-bottom: none; }
+  .tk-n {
+    width: 20px; min-width: 20px; height: 20px;
+    border-radius: 5px; background: var(--accent-dim); color: var(--accent);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 9px; font-weight: 700; font-family: var(--mono); margin-top: 1px;
+  }
+
+  /* ── Quiz ── */
+  .quiz-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px; }
+  .quiz-header h3 { font-size: 15px; font-weight: 600; color: var(--text); }
+
+  .adaptive-note {
+    display: flex; align-items: center; gap: 8px;
+    background: var(--warn-dim); border: 1px solid rgba(251,191,36,.2);
+    border-radius: var(--radius-sm); padding: 10px 14px;
+    margin-bottom: 14px; font-size: 12px; color: var(--warn);
+  }
+
+  .q-card {
+    background: var(--bg2); border: 1px solid var(--border);
+    border-radius: var(--radius); padding: 18px 20px;
+    margin-bottom: 12px;
+  }
+  .q-label { font-family: var(--mono); font-size: 10px; color: var(--text3); margin-bottom: 8px; }
+  .q-text { font-size: 14px; font-weight: 500; color: var(--text); line-height: 1.55; margin-bottom: 14px; }
+
+  .options { display: flex; flex-direction: column; gap: 7px; }
+  .opt {
+    display: flex; align-items: center; gap: 10px;
+    padding: 10px 14px; border-radius: var(--radius-sm);
+    border: 1px solid var(--border2); cursor: pointer;
+    font-size: 13px; color: var(--text2);
+    background: var(--bg3); transition: all .15s;
+    text-align: left;
+    font-family: var(--font);
+    width: 100%;
+  }
+  .opt:hover:not(:disabled) { border-color: var(--accent); color: var(--text); background: var(--accent-dim); }
+  .opt:disabled { cursor: default; }
+  .opt.correct { background: var(--success-dim); border-color: rgba(74,222,128,.4); color: var(--success); }
+  .opt.wrong { background: var(--error-dim); border-color: rgba(248,113,113,.4); color: var(--error); }
+  .opt.show-correct { background: var(--success-dim); border-color: rgba(74,222,128,.4); color: var(--success); }
+
+  .opt-letter {
+    width: 22px; min-width: 22px; height: 22px;
+    border-radius: 5px; background: var(--bg4);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 9px; font-weight: 700; font-family: var(--mono);
+    color: var(--text3);
+  }
+
+  .fb {
+    margin-top: 12px; padding: 12px 14px;
+    border-radius: var(--radius-sm); font-size: 13px; line-height: 1.6;
+    border: 1px solid;
+  }
+  .fb.ok { background: var(--success-dim); border-color: rgba(74,222,128,.25); color: var(--success); }
+  .fb.fail { background: var(--error-dim); border-color: rgba(248,113,113,.25); color: var(--error); }
+  .fb-title { font-weight: 600; margin-bottom: 4px; font-size: 12px; font-family: var(--mono); letter-spacing: .03em; }
+  .fb-exp { color: var(--text2); font-size: 12.5px; line-height: 1.6; margin-top: 4px; }
+
+  /* ── Results ── */
+  .result-card {
+    background: var(--bg2); border: 1px solid var(--border);
+    border-radius: var(--radius); padding: 32px; text-align: center;
+    margin-bottom: 16px;
+  }
+  .ring-wrap { width: 90px; height: 90px; margin: 0 auto 16px; }
+  .ring-wrap svg { width: 100%; height: 100%; }
+  .result-title { font-size: 18px; font-weight: 600; margin-bottom: 6px; }
+  .result-sub { font-size: 13px; color: var(--text2); margin-bottom: 20px; }
+
+  /* ── Buttons ── */
+  .btn {
+    padding: 8px 18px; border-radius: var(--radius-sm);
+    font-size: 13px; font-weight: 500; cursor: pointer;
+    transition: all .15s; border: 1px solid;
+    font-family: var(--font);
+  }
+  .btn-primary {
+    background: var(--accent); color: var(--bg);
+    border-color: var(--accent);
+  }
+  .btn-primary:hover { opacity: .88; transform: translateY(-1px); }
+  .btn-ghost {
+    background: transparent; color: var(--text2);
+    border-color: var(--border2);
+  }
+  .btn-ghost:hover { background: var(--bg3); color: var(--text); border-color: var(--border2); }
+  .btn-success {
+    background: var(--success-dim); color: var(--success);
+    border-color: rgba(74,222,128,.3);
+  }
+  .btn-success:hover { opacity: .85; }
+  .btn-row { display: flex; gap: 10px; justify-content: flex-end; margin-top: 16px; }
+  .btn-row-center { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; }
+
+  /* ── Misc ── */
+  .divider { height: 1px; background: var(--border); margin: 20px 0; }
+
+  @media (max-width: 768px) {
+    #sidebar { display: none; }
+    body { overflow: auto; }
+    #app, #body { height: auto; overflow: visible; }
+    #content { overflow: visible; padding: 16px; }
+    .stats-row { grid-template-columns: repeat(2, 1fr); }
+    .module-grid { grid-template-columns: 1fr 1fr; }
+  }
+</style>
+</head>
+<body>
+<div id="app">
+  <!-- Header -->
+  <div id="header">
+    <div class="logo-wrap">
+      <div class="logo-icon">SD</div>
+      <div>
+        <div class="logo-text">Software Design & OOP</div>
+        <div class="logo-sub">Microlearning Platform</div>
+      </div>
+    </div>
+    <div class="header-right">
+      <div class="progress-chip">
+        <div class="progress-dot"></div>
+        <span id="pct-label">0% complete</span>
+      </div>
+      <button class="btn btn-ghost" onclick="showHome()" style="padding:6px 14px;font-size:12px">Overview</button>
+    </div>
+    <div id="progress-track"><div id="progress-fill" style="width:0%"></div></div>
+  </div>
+
+  <div id="body">
+    <!-- Sidebar -->
+    <div id="sidebar"></div>
+    <!-- Main -->
+    <div id="content"></div>
+  </div>
+</div>
+
+<script>
+const TOPICS = [
+  {
+    id:1, title:"Introduction to Software Design", duration:"8 min",
+    summary:"Software design transforms requirements into blueprints. We contrast structured (procedure-focused) and object-oriented (object-focused) approaches, and explore OOAD as the modern standard for building complex, maintainable systems.",
+    keyTakeaways:[
+      "Software design translates requirements into a construction blueprint for the system",
+      "Structured design decomposes systems into functions; OO design uses objects with data and behavior",
+      "OOAD was popularized in the 1980s–90s by Booch, Jacobson, and Rumbaugh — culminating in UML",
+      "The OO Design Pyramid has four layers: Subsystem, Class/Object, Message, and Responsibilities",
+      "OO advantages: modularity, reusability, scalability, and better real-world mapping"
+    ],
+    questions:[
+      { q:"What is the primary goal of software design?", opts:["Write source code as fast as possible","Transform software requirements into a blueprint for construction","Create test cases for the system","Deploy applications to production"], correct:1, explanation:"Software design bridges the gap between requirements and implementation — it creates the architectural blueprint that guides developers." },
+      { q:"How does Object-Oriented Analysis differ from Structured Analysis in handling changing requirements?", opts:["Structured Analysis is better suited for changing requirements","They handle changing requirements identically","OOA uses incremental/iterative methodology, making it better for changing requirements","OOA requires all requirements to be fixed upfront"], correct:2, explanation:"OOA uses iterative methodology, making it adaptable to evolving requirements. Structured Analysis suits stable, well-defined projects with fixed requirements." },
+      { q:"Which three pioneers developed the methodologies that became UML?", opts:["Knuth, Dijkstra, and Turing","Booch, Jacobson, and Rumbaugh","Gates, Jobs, and Torvalds","Fowler, Martin, and Beck"], correct:1, explanation:"Grady Booch, Ivar Jacobson, and James Rumbaugh developed foundational OO methodologies in the late 1970s–80s, which culminated in UML in the 1990s." },
+      { q:"In the OO Design Pyramid, which layer handles how objects communicate with each other?", opts:["Subsystem Layer","Class and Object Layer","Message Layer","Responsibilities Layer"], correct:2, explanation:"The Message Layer deals with how objects interact — including messages sent between objects, method calls, and flow of control." },
+      { q:"A project has stable requirements and a small, well-defined scope. Which analysis approach is most appropriate?", opts:["Object-Oriented Analysis","Structured Analysis","Both are equally appropriate","Neither is appropriate"], correct:1, explanation:"Structured Analysis is well-suited for small-to-medium systems with stable, well-defined requirements — clear, straightforward, and uses a top-down approach." }
+    ]
+  },
+  {
+    id:2, title:"OOP Concepts & Principles", duration:"9 min",
+    summary:"The eight core OOP concepts — Class, Object, Abstraction, Encapsulation, Inheritance, Polymorphism, Dynamic Binding, and Message Passing — form the foundation of modern software design.",
+    keyTakeaways:[
+      "A class is a blueprint; an object is an instance of that class with identity, state, and behavior",
+      "Encapsulation hides internal state — objects expose behavior only through public methods",
+      "Inheritance lets a child class reuse and extend properties from a parent class",
+      "Polymorphism allows a single interface to represent different underlying forms (data types)",
+      "Dynamic binding resolves method calls at runtime, enabling flexible and extensible code"
+    ],
+    questions:[
+      { q:"What is the relationship between a class and an object?", opts:["They are the same thing","A class is an instance of an object","An object is an instance of a class","A class inherits from an object"], correct:2, explanation:"A class is the blueprint or template. An object is a specific instance created from that class — for example, 'Dog' is the class; your pet Rex is an object." },
+      { q:"A bank system hides account balance details and only allows access through deposit() and withdraw() methods. Which OOP concept is this?", opts:["Inheritance","Polymorphism","Encapsulation","Abstraction"], correct:2, explanation:"Encapsulation wraps data and methods together, hiding internal state. Access is only through defined public methods — exactly what the bank account example demonstrates." },
+      { q:"Which OOP concept allows a single function name to work differently on different data types?", opts:["Encapsulation","Polymorphism","Inheritance","Dynamic Binding"], correct:1, explanation:"Polymorphism ('many forms') allows the same method name to behave differently depending on the object it's called on." },
+      { q:"When code associated with a procedure call is determined at runtime rather than compile time, this is called:", opts:["Static binding","Dynamic binding","Early binding","Compile-time resolution"], correct:1, explanation:"Dynamic binding resolves which code to execute at runtime. This enables subtype polymorphism — a derived class D can substitute its base class B in any context." },
+      { q:"You're building a car simulation. Tesla and BMW are both Cars but have unique features. Which concept best models this?", opts:["Encapsulation","Message Passing","Polymorphism","Inheritance"], correct:3, explanation:"Inheritance: Tesla and BMW inherit common properties (4 wheels, speed limit) from the Car class. They add their own specialized features without rewriting shared behavior." }
+    ]
+  },
+  {
+    id:3, title:"Software Development Life Cycle", duration:"8 min",
+    summary:"SDLC is a structured process for designing, developing, and testing high-quality software. It comprises six stages and includes multiple models (Waterfall, Agile, Spiral, etc.) suited for different project types.",
+    keyTakeaways:[
+      "SDLC has 6 stages: Planning, Defining Requirements, Design, Development, Testing, and Deployment/Maintenance",
+      "The SRS (Software Requirements Specification) is a contract between developers and customers",
+      "The Waterfall model is sequential and rigid; Agile is iterative and flexible",
+      "HLD (High-Level Design) shows system architecture; LLD (Low-Level Design) shows component details",
+      "Testing ensures the product meets SRS quality requirements before deployment"
+    ],
+    questions:[
+      { q:"What document serves as a 'contract' between the development team and the customer in SDLC?", opts:["Design Document Specification (DDS)","Software Requirements Specification (SRS)","Project Management Plan","User Acceptance Test (UAT) Report"], correct:1, explanation:"The SRS documents all requirements agreed upon by developers and customers. It settles disputes and guides all subsequent SDLC stages." },
+      { q:"In which SDLC stage is the Design Document Specification (DDS) created?", opts:["Stage 1: Planning","Stage 2: Defining Requirements","Stage 3: Designing Architecture","Stage 4: Developing Product"], correct:2, explanation:"During Stage 3 (Design Architecture), the SRS is used as reference to create multiple architectural designs, documented in the DDS." },
+      { q:"A project has fixed requirements, a fixed budget, and no tolerance for ambiguity. Which SDLC model fits best?", opts:["Agile","Spiral","Waterfall","RAD (Rapid Application Development)"], correct:2, explanation:"The Waterfall model suits projects with stable, well-defined requirements. Its sequential phases provide clear milestones." },
+      { q:"What distinguishes High-Level Design (HLD) from Low-Level Design (LLD)?", opts:["HLD focuses on component details; LLD focuses on system structure","HLD outlines broad system architecture; LLD breaks components into implementation specifics","HLD is created after LLD","They are interchangeable terms"], correct:1, explanation:"HLD provides an architectural overview — key components and their interactions. LLD drills into each component's internal mechanics, guiding actual code writing." },
+      { q:"Why is the maintenance phase critical even after a successful deployment?", opts:["Maintenance is optional and only done if bugs appear","Software systems evolve with feedback, improvements, and changing needs","Maintenance only involves fixing security vulnerabilities","The maintenance phase replaces the testing phase"], correct:1, explanation:"After deployment, the product operates in a real environment. Maintenance incorporates user feedback, fixes real-world issues, and adds improvements — software is a living, evolving artifact." }
+    ]
+  },
+  {
+    id:4, title:"Unified Modeling Language (UML)", duration:"7 min",
+    summary:"UML is a standardized visual modeling language for specifying, visualizing, and documenting software systems. It is divided into Structural diagrams (static view) and Behavioral diagrams (dynamic view).",
+    keyTakeaways:[
+      "UML became an ISO standard in 2005 and is the industry language for system modeling",
+      "Structural diagrams depict the static architecture: Class, Object, Component, Deployment, Package",
+      "Behavioral diagrams depict dynamic interactions: State Machine, Activity, Use Case, Sequence",
+      "Class diagrams are the most widely used — showing classes, attributes, methods, and relationships",
+      "UML bridges technical developers and non-technical stakeholders using visual representations"
+    ],
+    questions:[
+      { q:"Which UML diagram would you use to see the CURRENT state of all objects in a running system at a specific moment?", opts:["Class Diagram","Component Diagram","Object Diagram","Deployment Diagram"], correct:2, explanation:"An Object Diagram is like a 'screenshot' of the system — it shows specific instances of classes and their relationships at a particular instant in time." },
+      { q:"A software team wants to show which hardware servers run which software components. Which UML diagram is most appropriate?", opts:["Package Diagram","Class Diagram","Composite Structure Diagram","Deployment Diagram"], correct:3, explanation:"Deployment Diagrams represent system hardware and its software, showing which software artifacts run on which hardware nodes." },
+      { q:"What distinguishes a Behavioral UML diagram from a Structural UML diagram?", opts:["Behavioral diagrams show static architecture; Structural show dynamic behavior","Behavioral diagrams illustrate dynamic aspects and interactions over time; Structural show static aspects","They are identical in purpose","Structural diagrams are used only for databases"], correct:1, explanation:"Structural diagrams show the static 'what'. Behavioral diagrams show the dynamic 'how' and 'when' — interactions, state changes, and flows over time." },
+      { q:"Why is UML essential for communicating with non-technical business stakeholders?", opts:["Businessmen can read code directly","UML provides visual diagrams that communicate system requirements without requiring programming knowledge","UML is only useful for database design","UML automatically generates code"], correct:1, explanation:"UML's visual notation communicates complex system designs without code. Business stakeholders can review use case diagrams to validate requirements." },
+      { q:"Which UML diagram would best model the internal parts and communication points of a complex class?", opts:["Object Diagram","Package Diagram","Composite Structure Diagram","Deployment Diagram"], correct:2, explanation:"Composite Structure Diagrams represent the internal structure of a class and its interaction points — showing how parts, ports, and connectors collaborate within a structured classifier." }
+    ]
+  },
+  {
+    id:5, title:"Requirements Modeling with Use Cases", duration:"7 min",
+    summary:"Use Case Diagrams capture how actors interact with a system to achieve goals. They define system boundaries, actors, use cases, and four key relationship types: Association, Include, Extend, and Generalization.",
+    keyTakeaways:[
+      "Actors are external entities (users, systems, devices) that interact with the system",
+      "Use cases represent specific, bounded system functionalities — shown as ovals",
+      "The system boundary rectangle defines what is inside the system vs. external",
+      "Include: a use case always calls another (mandatory reuse); Extend: optionally extends under conditions",
+      "Generalization creates 'is-a' hierarchies between use cases or between actors"
+    ],
+    questions:[
+      { q:"In a flight booking system, 'Select Seat' is optional and only occurs when the user specifically wants to choose a seat during 'Book Flight'. Which relationship models this?", opts:["Include relationship","Association relationship","Extend relationship","Generalization relationship"], correct:2, explanation:"The Extend relationship models optional/conditional behavior. 'Select Seat' extends 'Book Flight' — it only occurs under specific conditions." },
+      { q:"'Compose Post' always requires 'Validate User' to run. Which relationship best models this mandatory dependency?", opts:["Extend relationship","Include relationship","Generalization","Association"], correct:1, explanation:"The Include relationship models mandatory reuse — 'Compose Post' always includes 'Validate User'. If one use case always triggers another, it's Include, not Extend." },
+      { q:"In a Vehicle Rental System, 'Rent Car' and 'Rent Bike' share common rental behaviors. What relationship represents this?", opts:["Association","Include","Extend","Generalization"], correct:3, explanation:"Generalization creates an 'is-a' hierarchy. 'Rent Car' and 'Rent Bike' are both specialized versions of 'Rent Vehicle', sharing its common behavior." },
+      { q:"What is the primary purpose of the System Boundary in a Use Case Diagram?", opts:["To draw a decorative border around the diagram","To list all actors in the system","To clearly distinguish what is internal to the system from what is external","To show the sequence of operations"], correct:2, explanation:"The system boundary (a rectangle surrounding all use cases) explicitly separates internal system functionality from external actors and entities that interact with it." },
+      { q:"When should you use Use Case Diagrams?", opts:["Only during the coding phase","When gathering requirements, communicating with non-technical stakeholders, and defining system scope","Only for database design","Only for testing phases"], correct:1, explanation:"Use Case Diagrams are most valuable for: gathering and clarifying requirements, communicating with diverse stakeholders, and defining scope boundaries." }
+    ]
+  },
+  {
+    id:6, title:"Structural Modeling — Class Diagrams", duration:"9 min",
+    summary:"Class diagrams are the cornerstone of OO structural modeling. They show classes (name, attributes, methods), visibility notations, and five key relationship types: Association, Directed Association, Aggregation, Composition, and Dependency.",
+    keyTakeaways:[
+      "A class box has three compartments: name (top), attributes (middle), methods (bottom)",
+      "Visibility: + public, - private, # protected, ~ package-default",
+      "Aggregation (hollow diamond): 'whole-part' where parts can exist independently",
+      "Composition (filled diamond): stronger ownership — parts cannot exist without the whole",
+      "Parameter directionality (in, out, inout) clarifies how data flows between objects in method calls"
+    ],
+    questions:[
+      { q:"A university 'Department' is deleted, but all 'Professors' continue to exist at the university. Which relationship correctly models Department–Professor?", opts:["Composition","Directed Association","Aggregation","Dependency"], correct:2, explanation:"Aggregation models 'whole-part' where parts can exist independently. Professors (parts) belong to a Department (whole), but they survive the department's deletion." },
+      { q:"A 'House' contains 'Rooms'. If the House is demolished, the Rooms cease to exist. Which relationship is this?", opts:["Aggregation","Association","Composition","Generalization"], correct:2, explanation:"Composition models strong ownership — the part (Room) cannot exist independently of the whole (House). The filled diamond symbol distinguishes composition from aggregation." },
+      { q:"An attribute is marked with '-' in a class diagram. What does this mean?", opts:["The attribute is public and accessible by all classes","The attribute is protected and accessible by subclasses","The attribute is private and only accessible within its class","The attribute is deprecated"], correct:2, explanation:"In UML visibility notation: '-' means private (only accessible within the class itself). '+' = public, '#' = protected, '~' = package/default." },
+      { q:"A method parameter passes data INTO a method call. What parameter directionality notation is used?", opts:["out","inout","return","in"], correct:3, explanation:"'in' direction means the parameter is passed from the calling object to the called object. 'out' sends data back; 'inout' does both." },
+      { q:"A 'Teacher' teaches a 'Course' — the association is specifically: Teacher initiates the teaching. Which relationship models this directional dependency?", opts:["Aggregation","Generalization","Directed Association","Composition"], correct:2, explanation:"Directed Association adds an arrowhead to indicate direction — the arrow from Teacher to Course shows that Teacher initiates/owns this relationship." }
+    ]
+  },
+  {
+    id:7, title:"Behavioral Modeling — Interaction Diagrams", duration:"8 min",
+    summary:"Behavioral UML diagrams model dynamic system behavior. Key types include State Machine (states/transitions), Activity (workflows), Sequence (ordered object interactions), and Communication Diagrams (message exchanges).",
+    keyTakeaways:[
+      "State Machine Diagrams model dynamic behavior of a class in response to events and changing stimuli",
+      "Activity Diagrams visualize sequential and concurrent workflows and control flow",
+      "Sequence Diagrams show the ordered interactions between objects in time-sequence",
+      "Communication Diagrams focus on object relationships and free-form message exchange",
+      "Behavioral diagrams help teams catch design flaws early and provide a shared visual language"
+    ],
+    questions:[
+      { q:"A traffic light system can be Red, Yellow, or Green, transitioning based on timers. Which diagram best models this?", opts:["Activity Diagram","Sequence Diagram","State Machine Diagram","Communication Diagram"], correct:2, explanation:"State Machine Diagrams model behavior using finite state transitions — perfect for systems with distinct states (Red/Yellow/Green) that change based on events (timers)." },
+      { q:"A team wants to document the exact order in which Customer, PaymentGateway, and Database interact during checkout. Which diagram is most appropriate?", opts:["State Machine Diagram","Activity Diagram","Communication Diagram","Sequence Diagram"], correct:3, explanation:"Sequence Diagrams show interactions between objects in sequential (time-ordered) manner — ideal for documenting multi-object message flows like a checkout process." },
+      { q:"What is the key difference between a Sequence Diagram and a Communication Diagram?", opts:["They are identical in purpose","Sequence diagrams emphasize time order; Communication diagrams emphasize object relationships in free-form layout","Communication diagrams show state changes","Sequence diagrams only show error flows"], correct:1, explanation:"Sequence Diagrams emphasize time-ordering of messages. Communication Diagrams show the same messages but emphasize object relationships in a free-form layout." },
+      { q:"Which behavioral diagram would you use to model parallel steps in an order fulfillment process (warehouse picking, payment processing, notification)?", opts:["State Machine Diagram","Sequence Diagram","Activity Diagram","Interaction Overview Diagram"], correct:2, explanation:"Activity Diagrams model sequential AND concurrent activities — perfect for workflows with parallel processes. Swimlanes can separate responsibilities." },
+      { q:"A Time Sequence Diagram is a specialized form of which diagram?", opts:["Activity Diagram","State Machine Diagram","Sequence Diagram","Communication Diagram"], correct:2, explanation:"Time Sequence Diagrams are special forms of Sequence Diagrams that depict behavior over a time frame, showing time and duration constraints governing state changes." }
+    ]
+  },
+  {
+    id:8, title:"SOLID Principles", duration:"8 min",
+    summary:"The five SOLID principles (SRP, OCP, LSP, ISP, DIP) guide developers toward loosely coupled, maintainable, and extensible code. They minimize tight coupling and maximize code reusability.",
+    keyTakeaways:[
+      "SRP: A class should have only ONE reason to change — one job, one purpose",
+      "OCP: Open for extension, closed for modification — add features without changing existing code",
+      "LSP: Child classes must be fully substitutable for their parent without unexpected behavior",
+      "ISP: Don't force clients to implement interfaces they don't use — prefer small, specific interfaces",
+      "DIP: High-level modules and low-level modules should both depend on abstractions, not on each other"
+    ],
+    questions:[
+      { q:"A UserService class handles user authentication, sends emails, AND generates PDF reports. Which SOLID principle does this violate?", opts:["Open/Closed Principle","Liskov Substitution Principle","Single Responsibility Principle","Dependency Inversion Principle"], correct:2, explanation:"The SRP states a class should have only ONE reason to change. UserService has at least three reasons to change (auth, email, PDF) — these should be split into separate classes." },
+      { q:"You need to add cryptocurrency payments. Following OCP, what is the correct approach?", opts:["Modify the existing PaymentProcessor class","Create a new CryptoPaymentProcessor that extends PaymentProcessor","Delete the old class and rewrite it","Add an if-statement to the existing class"], correct:1, explanation:"The Open/Closed Principle says extend, don't modify. Create CryptoPaymentProcessor extending PaymentProcessor — the original class stays unchanged." },
+      { q:"A Square class extends Rectangle. Setting width=5 on a Square unexpectedly also changes height to 5. This violates:", opts:["Single Responsibility Principle","Interface Segregation Principle","Liskov Substitution Principle","Dependency Inversion Principle"], correct:2, explanation:"LSP: a child class must be substitutable for its parent without unexpected behavior. Substituting Square where Rectangle is expected causes side effects — this breaks LSP." },
+      { q:"A vegetarian customer is forced to implement an interface with methods: orderVeganMeal(), orderMeatMeal(), orderSeafood(). Which principle does this violate?", opts:["Single Responsibility","Open/Closed","Liskov Substitution","Interface Segregation"], correct:3, explanation:"ISP: don't force clients to implement irrelevant interface methods. The vegetarian should only need vegetarian-relevant methods. Fat interfaces should be split into smaller, client-specific interfaces." },
+      { q:"A reporting module directly instantiates a MySQLDatabase class inside it, creating tight coupling. Which SOLID principle addresses this?", opts:["Single Responsibility Principle","Liskov Substitution Principle","Dependency Inversion Principle","Open/Closed Principle"], correct:2, explanation:"DIP: high-level modules (reporting) shouldn't depend on low-level modules (MySQLDatabase) — both should depend on abstractions (a DatabaseInterface)." }
+    ]
+  },
+  {
+    id:9, title:"Design Patterns", duration:"10 min",
+    summary:"Design patterns are proven, reusable solutions to common software design problems. The 23 GoF patterns fall into three categories: Creational (object creation), Structural (composition), and Behavioral (interactions).",
+    keyTakeaways:[
+      "Creational patterns: Factory, Abstract Factory, Singleton, Prototype, Builder — all manage object creation",
+      "Singleton ensures exactly one instance of a class exists with a global access point",
+      "Structural patterns: Adapter, Bridge, Decorator, Facade, Flyweight, Proxy — organize class compositions",
+      "Behavioral patterns: Observer, Strategy, Command, State, Template Method — define object interactions",
+      "Observer pattern: one-to-many dependency — when one object changes, all dependents are notified"
+    ],
+    questions:[
+      { q:"Your application needs a single shared configuration manager that every component accesses. Which pattern ensures only one instance exists?", opts:["Factory Method","Builder","Singleton","Prototype"], correct:2, explanation:"The Singleton pattern ensures a class has exactly one instance and provides a global access point — perfect for shared resources like config managers or connection pools." },
+      { q:"You're building a UI framework that needs to create families of related widgets (Button, Checkbox, TextField) that vary per OS. Which pattern fits?", opts:["Singleton","Abstract Factory","Builder","Prototype"], correct:1, explanation:"Abstract Factory creates families of related objects, ensuring that Windows widgets are used together and Mac widgets together — enforcing family consistency." },
+      { q:"A stock price service should notify multiple dashboards, email alerts, and log services whenever prices change. Which pattern models this?", opts:["Strategy","Command","Observer","Mediator"], correct:2, explanation:"Observer defines a one-to-many dependency — when the stock price (subject) changes, all registered observers (dashboards, alerts, logs) are automatically notified." },
+      { q:"A text editor needs to support undo/redo. Each user action should be encapsulable and reversible. Which behavioral pattern is most appropriate?", opts:["Strategy","Observer","Template Method","Command"], correct:3, explanation:"The Command pattern encapsulates a request as a standalone object — enabling undo/redo: execute to apply, unexecute to reverse." },
+      { q:"A sorting library needs to allow the algorithm (bubble, merge, quick sort) to be selected at runtime. Which pattern enables this?", opts:["Factory Method","Template Method","Strategy","State"], correct:2, explanation:"Strategy defines a family of algorithms, encapsulates each, and makes them interchangeable. The sorting context holds a reference to a SortStrategy — clients swap algorithms at runtime." }
+    ]
+  }
+];
+
+// ── State ──
+const S = {
+  view: 'home', topic: 0,
+  answered: {}, complete: {}, passed: {}
+};
+TOPICS.forEach(t => { S.answered[t.id] = {}; });
+
+// ── Helpers ──
+function getScore(tid) {
+  const t = TOPICS.find(x => x.id === tid);
+  const a = S.answered[tid] || {};
+  return t.questions.filter((_,qi) => a[qi] === t.questions[qi].correct).length;
+}
+
+function updateProgress() {
+  const done = Object.keys(S.passed).length;
+  const pct = Math.round((done / TOPICS.length) * 100);
+  document.getElementById('progress-fill').style.width = pct + '%';
+  document.getElementById('pct-label').textContent = pct + '% complete';
+}
+
+function renderSidebar() {
+  const sb = document.getElementById('sidebar');
+  sb.innerHTML = `<div class="sb-section">Modules</div>` + TOPICS.map((t, i) => {
+    const done = S.passed[t.id];
+    const active = S.view === 'topic' && S.topic === i;
+    return `<div class="sb-item${active ? ' active' : ''}${done ? ' done' : ''}" onclick="openTopic(${i})">
+      <div class="sb-num">${done ? '✓' : t.id}</div>
+      <div class="sb-label">${t.title}</div>
+    </div>`;
+  }).join('');
+}
+
+// ── Home ──
+function showHome() {
+  S.view = 'home';
+  renderSidebar();
+  const done = Object.keys(S.passed).length;
+  let totalAns = 0, totalCorrect = 0;
+  TOPICS.forEach(t => {
+    const a = S.answered[t.id] || {};
+    Object.keys(a).forEach(qi => {
+      totalAns++;
+      if (a[qi] === t.questions[qi].correct) totalCorrect++;
+    });
+  });
+  const acc = totalAns > 0 ? Math.round((totalCorrect / totalAns) * 100) : 0;
+
+  document.getElementById('content').innerHTML = `
+    <div class="home-hero">
+      <h1>Software Design &amp; OOP Mastery</h1>
+      <p>9 microlearning modules · Adaptive quizzes · Progress tracking · 45 questions total</p>
+    </div>
+    <div class="stats-row">
+      <div class="stat-box"><div class="stat-n">${done}</div><div class="stat-l">Modules passed</div></div>
+      <div class="stat-box"><div class="stat-n">${totalAns}</div><div class="stat-l">Questions answered</div></div>
+      <div class="stat-box"><div class="stat-n">${acc}%</div><div class="stat-l">Accuracy</div></div>
+      <div class="stat-box"><div class="stat-n">${TOPICS.length - done}</div><div class="stat-l">Remaining</div></div>
+    </div>
+    <div class="section-label">All Modules</div>
+    <div class="module-grid">
+      ${TOPICS.map((t, i) => {
+        const dn = S.passed[t.id];
+        const qDone = Object.keys(S.answered[t.id] || {}).length;
+        return `<div class="module-card${dn ? ' done' : ''}" onclick="openTopic(${i})">
+          <div class="mc-num${dn ? ' done-num' : ''}">Module ${t.id}${dn ? ' ✓' : ''}</div>
+          <div class="mc-title">${t.title}</div>
+          <div class="mc-meta">${t.duration} · ${t.questions.length} questions · ${qDone} answered</div>
+        </div>`;
+      }).join('')}
+    </div>`;
+}
+
+// ── Lesson ──
+function openTopic(idx) {
+  S.view = 'topic'; S.topic = idx;
+  renderSidebar();
+  renderLesson();
+}
+
+function renderLesson() {
+  const idx = S.topic;
+  const t = TOPICS[idx];
+  const isFirst = idx === 0, isLast = idx === TOPICS.length - 1;
+
+  document.getElementById('content').innerHTML = `
+    <div class="lesson-topbar">
+      <div class="tag-row">
+        <span class="tag tag-blue">Module ${t.id} / ${TOPICS.length}</span>
+        <span class="tag tag-amber">${t.duration}</span>
+        ${S.passed[t.id] ? '<span class="tag tag-green">✓ Passed</span>' : ''}
+      </div>
+      <div class="nav-btns">
+        ${!isFirst ? `<button class="btn btn-ghost" onclick="openTopic(${idx - 1})">← Prev</button>` : ''}
+        ${!isLast ? `<button class="btn btn-ghost" onclick="openTopic(${idx + 1})">Next →</button>` : ''}
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-label">Lesson Summary</div>
+      <h2>${t.title}</h2>
+      <p>${t.summary}</p>
+    </div>
+
+    <div class="card">
+      <div class="card-label">Key Takeaways</div>
+      <ul class="takeaways">
+        ${t.keyTakeaways.map((k, i) => `<li>
+          <div class="tk-n">${i + 1}</div><span>${k}</span>
+        </li>`).join('')}
+      </ul>
+    </div>
+
+    <div id="quiz-wrap">${renderQuiz()}</div>`;
+}
+
+function renderQuiz() {
+  const t = TOPICS[S.topic];
+  const a = S.answered[t.id] || {};
+  const allDone = Object.keys(a).length === t.questions.length;
+
+  if (S.complete[t.id]) return renderResults();
+
+  let html = `<div class="quiz-header">
+    <h3>Knowledge Check</h3>
+    <span class="tag tag-blue">${t.questions.length} questions</span>
+  </div>`;
+
+  const prevAnswered = Object.keys(a).length;
+  if (prevAnswered > 0 && prevAnswered < t.questions.length) {
+    html += `<div class="adaptive-note">◈ Adaptive mode: ${t.questions.length - prevAnswered} question(s) remaining.</div>`;
+  }
+
+  t.questions.forEach((q, qi) => {
+    const ua = a[qi];
+    const done = qi in a;
+    html += `<div class="q-card">
+      <div class="q-label">Question ${qi + 1} of ${t.questions.length}</div>
+      <div class="q-text">${q.q}</div>
+      <div class="options">
+        ${q.opts.map((o, oi) => {
+          let cls = 'opt';
+          if (done) {
+            if (oi === q.correct) cls += ' show-correct';
+            else if (oi === ua) cls += ' wrong';
+          }
+          return `<button class="${cls}" ${done ? 'disabled' : ''} onclick="answer(${qi},${oi})">
+            <span class="opt-letter">${'ABCD'[oi]}</span>${o}
+          </button>`;
+        }).join('')}
+      </div>
+      ${done ? `<div class="fb ${ua === q.correct ? 'ok' : 'fail'}">
+        <div class="fb-title">${ua === q.correct ? '✓ Correct' : '✗ Incorrect'}</div>
+        <div class="fb-exp">${q.explanation}</div>
+      </div>` : ''}
+    </div>`;
+  });
+
+  if (allDone) {
+    html += `<div class="btn-row"><button class="btn btn-primary" onclick="finishQuiz()">View Results →</button></div>`;
+  }
+  return html;
+}
+
+function answer(qi, oi) {
+  const t = TOPICS[S.topic];
+  S.answered[t.id][qi] = oi;
+  document.getElementById('quiz-wrap').innerHTML = renderQuiz();
+}
+
+function finishQuiz() {
+  const t = TOPICS[S.topic];
+  S.complete[t.id] = true;
+  const score = getScore(t.id);
+  const pct = Math.round((score / t.questions.length) * 100);
+  if (pct >= 60) S.passed[t.id] = true;
+  updateProgress();
+  renderSidebar();
+  document.getElementById('quiz-wrap').innerHTML = renderResults();
+}
+
+function renderResults() {
+  const idx = S.topic;
+  const t = TOPICS[idx];
+  const score = getScore(t.id);
+  const pct = Math.round((score / t.questions.length) * 100);
+  const ok = pct >= 60;
+  const isLast = idx === TOPICS.length - 1;
+
+  const R = 35, cx = 45, cy = 45;
+  const circ = 2 * Math.PI * R;
+  const dash = (pct / 100) * circ;
+  const col = ok ? '#4ade80' : '#f87171';
+
+  return `<div class="result-card">
+    <div class="card-label" style="text-align:center">Quiz Results</div>
+    <div class="ring-wrap">
+      <svg viewBox="0 0 90 90">
+        <circle cx="${cx}" cy="${cy}" r="${R}" fill="none" stroke="rgba(255,255,255,0.07)" stroke-width="7"/>
+        <circle cx="${cx}" cy="${cy}" r="${R}" fill="none" stroke="${col}" stroke-width="7"
+          stroke-dasharray="${dash.toFixed(1)} ${(circ-dash).toFixed(1)}"
+          stroke-dashoffset="${(circ/4).toFixed(1)}"
+          stroke-linecap="round"
+          transform="rotate(-90 ${cx} ${cy})"/>
+        <text x="${cx}" y="${cy}" text-anchor="middle" dominant-baseline="central"
+          font-size="17" font-weight="600" fill="${col}"
+          font-family="'DM Mono',monospace">${pct}%</text>
+      </svg>
+    </div>
+    <div class="result-title" style="color:${col}">${ok ? 'Module Passed!' : 'Keep Practicing'}</div>
+    <div class="result-sub">${score} of ${t.questions.length} correct &nbsp;·&nbsp; ${ok ? 'Excellent work! Module marked complete.' : 'Score 60% or more to pass. Review takeaways and retry.'}</div>
+    <div class="btn-row-center">
+      ${!ok ? `<button class="btn btn-ghost" onclick="retryQuiz()">↺ Retry Quiz</button>` : ''}
+      ${!isLast ? `<button class="btn btn-primary" onclick="openTopic(${idx + 1})">Next Module →</button>` : `<button class="btn btn-success" onclick="showHome()">View Overview</button>`}
+    </div>
+  </div>`;
+}
+
+function retryQuiz() {
+  const t = TOPICS[S.topic];
+  S.answered[t.id] = {};
+  S.complete[t.id] = false;
+  document.getElementById('quiz-wrap').innerHTML = renderQuiz();
+}
+
+// ── Init ──
+updateProgress();
+renderSidebar();
+showHome();
+</script>
+</body>
+</html>

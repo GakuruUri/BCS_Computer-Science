@@ -1,0 +1,1885 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>BSD 211 · Data Structures & Algorithms</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=IBM+Plex+Mono:wght@400;500&family=Karla:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0a0c10;
+    --surface: #111318;
+    --surface2: #181c24;
+    --border: #252a35;
+    --accent: #00e5b0;
+    --accent2: #7c6af7;
+    --accent3: #f7c86a;
+    --accent4: #f76a8a;
+    --text: #e8eaf0;
+    --text2: #8b92a8;
+    --text3: #4a5068;
+    --correct: #00d46a;
+    --wrong: #ff4d6d;
+    --radius: 12px;
+  }
+  *{margin:0;padding:0;box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{background:var(--bg);color:var(--text);font-family:'Karla',sans-serif;font-size:16px;line-height:1.7;overflow-x:hidden}
+  
+  /* ─── SCROLLBAR ─── */
+  ::-webkit-scrollbar{width:6px}
+  ::-webkit-scrollbar-track{background:var(--bg)}
+  ::-webkit-scrollbar-thumb{background:var(--border);border-radius:3px}
+  
+  /* ─── LAYOUT ─── */
+  #app{display:flex;min-height:100vh}
+  
+  /* ─── SIDEBAR ─── */
+  #sidebar{
+    width:280px;min-width:280px;background:var(--surface);border-right:1px solid var(--border);
+    display:flex;flex-direction:column;position:fixed;left:0;top:0;height:100vh;overflow-y:auto;z-index:100;
+    transition:transform .3s ease
+  }
+  .logo{padding:24px 20px 16px;border-bottom:1px solid var(--border)}
+  .logo-tag{font-family:'IBM Plex Mono',monospace;font-size:11px;color:var(--accent);letter-spacing:3px;text-transform:uppercase;margin-bottom:6px}
+  .logo-title{font-family:'Syne',sans-serif;font-size:20px;font-weight:800;color:var(--text);line-height:1.2}
+  .logo-sub{font-size:12px;color:var(--text3);margin-top:4px}
+  
+  .progress-section{padding:16px 20px;border-bottom:1px solid var(--border)}
+  .prog-label{font-size:11px;color:var(--text3);letter-spacing:1px;text-transform:uppercase;margin-bottom:8px}
+  .prog-bar{height:4px;background:var(--border);border-radius:2px;overflow:hidden}
+  .prog-fill{height:100%;background:linear-gradient(90deg,var(--accent),var(--accent2));border-radius:2px;transition:width .5s ease;width:0%}
+  .prog-stats{display:flex;justify-content:space-between;margin-top:6px;font-size:12px;color:var(--text3)}
+  
+  .nav-group{padding:12px 0}
+  .nav-group-label{padding:6px 20px 4px;font-size:10px;letter-spacing:2px;text-transform:uppercase;color:var(--text3);font-family:'IBM Plex Mono',monospace}
+  .nav-item{display:flex;align-items:center;gap:10px;padding:8px 20px;cursor:pointer;transition:all .2s;border-left:3px solid transparent;color:var(--text2);font-size:14px}
+  .nav-item:hover{background:var(--surface2);color:var(--text)}
+  .nav-item.active{background:rgba(0,229,176,.07);border-left-color:var(--accent);color:var(--accent)}
+  .nav-item.completed .nav-dot{background:var(--correct)!important}
+  .nav-dot{width:8px;height:8px;border-radius:50%;background:var(--border);flex-shrink:0;transition:background .3s}
+  .nav-item.active .nav-dot{background:var(--accent)}
+  .nav-num{font-family:'IBM Plex Mono',monospace;font-size:10px;color:var(--text3);min-width:18px}
+  
+  /* ─── MAIN ─── */
+  #main{margin-left:280px;flex:1;min-height:100vh}
+  
+  /* ─── HERO ─── */
+  .hero{
+    padding:60px 60px 40px;background:var(--surface);border-bottom:1px solid var(--border);
+    position:relative;overflow:hidden
+  }
+  .hero::before{
+    content:'';position:absolute;top:-100px;right:-100px;width:400px;height:400px;
+    background:radial-gradient(circle,rgba(0,229,176,.1) 0%,transparent 70%);pointer-events:none
+  }
+  .hero::after{
+    content:'';position:absolute;bottom:-80px;left:200px;width:300px;height:300px;
+    background:radial-gradient(circle,rgba(124,106,247,.08) 0%,transparent 70%);pointer-events:none
+  }
+  .hero-badge{display:inline-flex;align-items:center;gap:8px;padding:6px 14px;background:rgba(0,229,176,.1);border:1px solid rgba(0,229,176,.2);border-radius:100px;font-size:12px;color:var(--accent);font-family:'IBM Plex Mono',monospace;letter-spacing:1px;margin-bottom:20px}
+  .hero-badge::before{content:'▶';font-size:8px}
+  .hero h1{font-family:'Syne',sans-serif;font-size:42px;font-weight:800;line-height:1.1;margin-bottom:16px}
+  .hero h1 span{color:var(--accent)}
+  .hero-desc{color:var(--text2);max-width:600px;font-size:17px;line-height:1.7;margin-bottom:28px}
+  .hero-meta{display:flex;gap:32px;flex-wrap:wrap}
+  .hero-stat{display:flex;align-items:center;gap:8px}
+  .hero-stat-icon{width:32px;height:32px;border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:14px}
+  .hero-stat-text{font-size:13px;color:var(--text2)}
+  .hero-stat-text strong{color:var(--text);display:block;font-size:15px}
+  
+  /* ─── CONTENT ─── */
+  #content-area{padding:40px 60px}
+  
+  /* ─── SCREEN SYSTEM ─── */
+  .screen{display:none}
+  .screen.active{display:block;animation:fadeIn .3s ease}
+  @keyframes fadeIn{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:translateY(0)}}
+  
+  /* ─── LESSON CARD ─── */
+  .lesson-header{display:flex;align-items:flex-start;justify-content:space-between;gap:20px;margin-bottom:32px;flex-wrap:wrap}
+  .lesson-tag{font-family:'IBM Plex Mono',monospace;font-size:11px;color:var(--accent2);letter-spacing:2px;text-transform:uppercase;margin-bottom:8px}
+  .lesson-title{font-family:'Syne',sans-serif;font-size:32px;font-weight:800;line-height:1.2;color:var(--text)}
+  .lesson-time{display:flex;align-items:center;gap:6px;font-size:13px;color:var(--text3);background:var(--surface2);padding:6px 14px;border-radius:100px;border:1px solid var(--border);white-space:nowrap}
+  
+  .lesson-summary{
+    background:linear-gradient(135deg,rgba(0,229,176,.06),rgba(124,106,247,.06));
+    border:1px solid rgba(0,229,176,.15);border-radius:var(--radius);padding:24px;margin-bottom:28px
+  }
+  .lesson-summary h3{font-family:'Syne',sans-serif;font-size:15px;font-weight:700;color:var(--accent);margin-bottom:10px;letter-spacing:.5px}
+  .lesson-summary p{color:var(--text2);font-size:15px}
+  
+  .content-block{margin-bottom:28px}
+  .content-block h2{font-family:'Syne',sans-serif;font-size:22px;font-weight:700;color:var(--text);margin-bottom:16px;padding-bottom:10px;border-bottom:1px solid var(--border)}
+  .content-block h3{font-family:'Syne',sans-serif;font-size:17px;font-weight:600;color:var(--accent3);margin-bottom:10px;margin-top:20px}
+  .content-block p{color:var(--text2);margin-bottom:12px;line-height:1.75}
+  .content-block ul,.content-block ol{color:var(--text2);padding-left:20px;margin-bottom:12px}
+  .content-block li{margin-bottom:6px;line-height:1.7}
+  .content-block strong{color:var(--text);font-weight:600}
+  
+  /* ─── TAKEAWAYS ─── */
+  .takeaways{background:var(--surface2);border-radius:var(--radius);padding:24px;margin-bottom:28px;border:1px solid var(--border)}
+  .takeaways h3{font-family:'Syne',sans-serif;font-size:15px;font-weight:700;color:var(--accent3);margin-bottom:16px;display:flex;align-items:center;gap:8px}
+  .takeaway-item{display:flex;gap:12px;align-items:flex-start;margin-bottom:12px}
+  .takeaway-num{width:24px;height:24px;border-radius:50%;background:rgba(247,200,106,.15);border:1px solid rgba(247,200,106,.3);display:flex;align-items:center;justify-content:center;font-family:'IBM Plex Mono',monospace;font-size:11px;color:var(--accent3);flex-shrink:0;margin-top:2px}
+  .takeaway-text{color:var(--text2);font-size:14px;line-height:1.6}
+  
+  /* ─── CODE BLOCK ─── */
+  .code-block{background:#0d1117;border:1px solid var(--border);border-radius:var(--radius);overflow:hidden;margin-bottom:16px}
+  .code-header{padding:10px 16px;background:var(--surface2);border-bottom:1px solid var(--border);font-family:'IBM Plex Mono',monospace;font-size:11px;color:var(--text3);display:flex;justify-content:space-between}
+  .code-block pre{padding:20px;overflow-x:auto;font-family:'IBM Plex Mono',monospace;font-size:13px;line-height:1.7;color:#c9d1d9}
+  
+  /* ─── INFO BOX ─── */
+  .info-box{border-radius:var(--radius);padding:18px 20px;margin-bottom:16px;display:flex;gap:14px;border:1px solid}
+  .info-box.tip{background:rgba(0,229,176,.06);border-color:rgba(0,229,176,.2)}
+  .info-box.warning{background:rgba(247,200,106,.06);border-color:rgba(247,200,106,.2)}
+  .info-box.note{background:rgba(124,106,247,.06);border-color:rgba(124,106,247,.2)}
+  .info-icon{font-size:18px;flex-shrink:0;margin-top:1px}
+  .info-box .info-text{color:var(--text2);font-size:14px;line-height:1.65}
+  .info-box strong{color:var(--text);display:block;margin-bottom:4px;font-size:14px}
+  
+  /* ─── COMPARISON TABLE ─── */
+  .table-wrap{overflow-x:auto;margin-bottom:20px;border-radius:var(--radius);border:1px solid var(--border)}
+  table{width:100%;border-collapse:collapse;font-size:14px}
+  th{background:var(--surface2);padding:12px 16px;text-align:left;font-family:'Syne',sans-serif;font-weight:700;font-size:13px;color:var(--text3);letter-spacing:.5px;border-bottom:1px solid var(--border)}
+  td{padding:12px 16px;border-bottom:1px solid rgba(37,42,53,.5);color:var(--text2);vertical-align:top}
+  tr:last-child td{border-bottom:none}
+  tr:hover td{background:rgba(255,255,255,.02)}
+  .td-accent{color:var(--accent);font-family:'IBM Plex Mono',monospace;font-size:13px}
+  .td-good{color:var(--correct)}
+  .td-bad{color:var(--accent4)}
+  
+  /* ─── LESSON NAV ─── */
+  .lesson-nav{display:flex;justify-content:space-between;align-items:center;margin-top:40px;padding-top:28px;border-top:1px solid var(--border);flex-wrap:wrap;gap:12px}
+  .btn{display:inline-flex;align-items:center;gap:8px;padding:12px 24px;border-radius:100px;font-family:'Syne',sans-serif;font-weight:700;font-size:14px;cursor:pointer;transition:all .2s;border:none;text-decoration:none;letter-spacing:.3px}
+  .btn-primary{background:var(--accent);color:#0a0c10}
+  .btn-primary:hover{background:#00ffca;transform:translateY(-1px);box-shadow:0 6px 20px rgba(0,229,176,.3)}
+  .btn-secondary{background:var(--surface2);color:var(--text);border:1px solid var(--border)}
+  .btn-secondary:hover{background:var(--border);transform:translateY(-1px)}
+  .btn-quiz{background:var(--accent2);color:#fff}
+  .btn-quiz:hover{background:#9082ff;transform:translateY(-1px);box-shadow:0 6px 20px rgba(124,106,247,.3)}
+  .btn:disabled{opacity:.4;pointer-events:none}
+  
+  /* ─── QUIZ ─── */
+  .quiz-header{text-align:center;margin-bottom:36px}
+  .quiz-progress-wrap{background:var(--surface2);border-radius:var(--radius);padding:20px;margin-bottom:28px;border:1px solid var(--border)}
+  .quiz-progress-bar{height:6px;background:var(--border);border-radius:3px;overflow:hidden;margin-bottom:8px}
+  .quiz-progress-fill{height:100%;background:linear-gradient(90deg,var(--accent2),var(--accent));border-radius:3px;transition:width .4s ease}
+  .quiz-progress-text{font-size:12px;color:var(--text3);font-family:'IBM Plex Mono',monospace}
+  
+  .question-card{background:var(--surface2);border-radius:var(--radius);padding:28px;margin-bottom:20px;border:1px solid var(--border)}
+  .q-num{font-family:'IBM Plex Mono',monospace;font-size:11px;color:var(--accent2);letter-spacing:2px;text-transform:uppercase;margin-bottom:10px}
+  .q-text{font-family:'Syne',sans-serif;font-size:18px;font-weight:600;color:var(--text);line-height:1.5;margin-bottom:24px}
+  .q-options{display:flex;flex-direction:column;gap:10px}
+  .q-option{
+    padding:14px 18px;border-radius:10px;border:1.5px solid var(--border);cursor:pointer;
+    transition:all .2s;color:var(--text2);font-size:14px;text-align:left;background:transparent;
+    display:flex;align-items:center;gap:12px;font-family:'Karla',sans-serif
+  }
+  .q-option:hover:not(:disabled){border-color:var(--accent2);background:rgba(124,106,247,.08);color:var(--text)}
+  .q-option:disabled{cursor:default}
+  .q-option.selected{border-color:var(--accent2);background:rgba(124,106,247,.12);color:var(--text)}
+  .q-option.correct{border-color:var(--correct);background:rgba(0,212,106,.1);color:var(--correct)}
+  .q-option.wrong{border-color:var(--wrong);background:rgba(255,77,109,.1);color:var(--wrong)}
+  .opt-letter{width:28px;height:28px;border-radius:50%;border:1.5px solid currentColor;display:flex;align-items:center;justify-content:center;font-family:'IBM Plex Mono',monospace;font-size:11px;flex-shrink:0;font-weight:600}
+  
+  .feedback-box{border-radius:var(--radius);padding:18px 20px;margin-top:16px;display:none;border:1px solid;animation:fadeIn .3s ease}
+  .feedback-box.show{display:flex;gap:12px;align-items:flex-start}
+  .feedback-box.correct-fb{background:rgba(0,212,106,.08);border-color:rgba(0,212,106,.2)}
+  .feedback-box.wrong-fb{background:rgba(255,77,109,.08);border-color:rgba(255,77,109,.2)}
+  .fb-icon{font-size:20px;flex-shrink:0}
+  .fb-text{font-size:14px;color:var(--text2);line-height:1.65}
+  .fb-text strong{display:block;margin-bottom:4px;font-size:15px}
+  .fb-text strong.ok{color:var(--correct)}
+  .fb-text strong.no{color:var(--wrong)}
+  
+  .quiz-actions{display:flex;justify-content:center;gap:12px;margin-top:24px;flex-wrap:wrap}
+  
+  /* ─── RESULTS ─── */
+  .results-card{background:var(--surface2);border-radius:var(--radius);padding:40px;text-align:center;border:1px solid var(--border);max-width:560px;margin:0 auto}
+  .score-circle{width:120px;height:120px;border-radius:50%;margin:0 auto 24px;display:flex;align-items:center;justify-content:center;font-family:'Syne',sans-serif;font-size:36px;font-weight:800;position:relative}
+  .score-circle::before{content:'';position:absolute;inset:0;border-radius:50%;border:4px solid var(--border)}
+  .score-circle.high{color:var(--correct);border:4px solid var(--correct);box-shadow:0 0 40px rgba(0,212,106,.2)}
+  .score-circle.mid{color:var(--accent3);border:4px solid var(--accent3);box-shadow:0 0 40px rgba(247,200,106,.2)}
+  .score-circle.low{color:var(--wrong);border:4px solid var(--wrong);box-shadow:0 0 40px rgba(255,77,109,.2)}
+  .results-title{font-family:'Syne',sans-serif;font-size:26px;font-weight:800;margin-bottom:8px}
+  .results-desc{color:var(--text2);margin-bottom:28px}
+  .results-breakdown{display:flex;justify-content:center;gap:32px;margin-bottom:32px}
+  .rb-item{text-align:center}
+  .rb-val{font-family:'Syne',sans-serif;font-size:28px;font-weight:800}
+  .rb-val.correct-val{color:var(--correct)}
+  .rb-val.wrong-val{color:var(--wrong)}
+  .rb-label{font-size:12px;color:var(--text3);margin-top:2px}
+  
+  /* ─── HOME GRID ─── */
+  .home-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:16px;margin-top:28px}
+  .topic-card{
+    background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:24px;
+    cursor:pointer;transition:all .25s;position:relative;overflow:hidden
+  }
+  .topic-card::before{
+    content:'';position:absolute;top:0;left:0;right:0;height:3px;
+    background:linear-gradient(90deg,var(--accent),var(--accent2));opacity:0;transition:opacity .25s
+  }
+  .topic-card:hover{border-color:var(--accent);transform:translateY(-3px);box-shadow:0 12px 40px rgba(0,0,0,.4)}
+  .topic-card:hover::before{opacity:1}
+  .topic-card.done{border-color:rgba(0,212,106,.3)}
+  .topic-card.done::before{opacity:1;background:linear-gradient(90deg,var(--correct),var(--accent))}
+  .tc-num{font-family:'IBM Plex Mono',monospace;font-size:11px;color:var(--text3);letter-spacing:2px;margin-bottom:8px}
+  .tc-title{font-family:'Syne',sans-serif;font-size:17px;font-weight:700;color:var(--text);margin-bottom:8px;line-height:1.3}
+  .tc-desc{font-size:13px;color:var(--text3);line-height:1.55;margin-bottom:16px}
+  .tc-meta{display:flex;gap:12px;flex-wrap:wrap}
+  .tc-tag{padding:3px 10px;border-radius:100px;font-size:11px;border:1px solid var(--border);color:var(--text3);font-family:'IBM Plex Mono',monospace}
+  .tc-tag.done-tag{border-color:rgba(0,212,106,.3);color:var(--correct);background:rgba(0,212,106,.06)}
+  
+  /* ─── EXAM ─── */
+  .exam-section{margin-bottom:40px}
+  .exam-section-title{font-family:'Syne',sans-serif;font-size:20px;font-weight:800;color:var(--accent);margin-bottom:20px;padding-bottom:10px;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:10px}
+  .exam-q{background:var(--surface2);border-radius:var(--radius);padding:24px;margin-bottom:16px;border:1px solid var(--border);cursor:pointer;transition:border-color .2s}
+  .exam-q:hover{border-color:var(--accent2)}
+  .exam-q-head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
+  .exam-q-text{font-family:'Syne',sans-serif;font-size:15px;font-weight:600;color:var(--text);line-height:1.5;flex:1}
+  .exam-toggle{color:var(--text3);font-size:18px;flex-shrink:0;transition:transform .2s}
+  .exam-q.open .exam-toggle{transform:rotate(45deg)}
+  .exam-answer{display:none;margin-top:16px;padding-top:16px;border-top:1px solid var(--border)}
+  .exam-q.open .exam-answer{display:block}
+  .ans-label{font-family:'IBM Plex Mono',monospace;font-size:10px;color:var(--correct);letter-spacing:2px;text-transform:uppercase;margin-bottom:8px}
+  .exam-answer p{color:var(--text2);font-size:14px;line-height:1.7}
+  .exam-answer ul{color:var(--text2);font-size:14px;line-height:1.7;padding-left:18px}
+  .exam-answer li{margin-bottom:5px}
+  .exam-answer code{font-family:'IBM Plex Mono',monospace;background:var(--surface);padding:2px 7px;border-radius:4px;font-size:12px;color:var(--accent3)}
+  
+  /* ─── PAGE TITLE ─── */
+  .page-title{font-family:'Syne',sans-serif;font-size:28px;font-weight:800;margin-bottom:8px}
+  .page-sub{color:var(--text3);margin-bottom:32px;font-size:15px}
+
+  /* ─── RESPONSIVE ─── */
+  @media(max-width:900px){
+    #sidebar{transform:translateX(-100%)}
+    #sidebar.open{transform:translateX(0)}
+    #main{margin-left:0}
+    .hero{padding:40px 24px 28px}
+    #content-area{padding:28px 24px}
+    .hero h1{font-size:30px}
+    #menu-btn{display:flex!important}
+  }
+  #menu-btn{
+    display:none;position:fixed;top:16px;left:16px;z-index:200;
+    width:40px;height:40px;border-radius:10px;background:var(--surface);border:1px solid var(--border);
+    align-items:center;justify-content:center;cursor:pointer;font-size:18px;color:var(--text)
+  }
+  #overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:90}
+  #overlay.show{display:block}
+</style>
+</head>
+<body>
+
+<button id="menu-btn" onclick="toggleSidebar()">☰</button>
+<div id="overlay" onclick="toggleSidebar()"></div>
+
+<div id="app">
+<!-- ─── SIDEBAR ─── -->
+<nav id="sidebar">
+  <div class="logo">
+    <div class="logo-tag">Microlearning</div>
+    <div class="logo-title">BSD 211</div>
+    <div class="logo-sub">Data Structures & Algorithms</div>
+  </div>
+  <div class="progress-section">
+    <div class="prog-label">Overall Progress</div>
+    <div class="prog-bar"><div class="prog-fill" id="overall-prog"></div></div>
+    <div class="prog-stats"><span id="prog-done">0 of 11 lessons</span><span id="prog-pct">0%</span></div>
+  </div>
+  <div class="nav-group">
+    <div class="nav-group-label">Curriculum</div>
+    <div class="nav-item active" onclick="navigate('home')" id="nav-home">
+      <span class="nav-dot"></span><span class="nav-num">00</span>Overview
+    </div>
+    <div class="nav-item" onclick="navigate('t1')" id="nav-t1">
+      <span class="nav-dot"></span><span class="nav-num">01</span>Intro to DS & Algorithms
+    </div>
+    <div class="nav-item" onclick="navigate('t2')" id="nav-t2">
+      <span class="nav-dot"></span><span class="nav-num">02</span>Arrays
+    </div>
+    <div class="nav-item" onclick="navigate('t3')" id="nav-t3">
+      <span class="nav-dot"></span><span class="nav-num">03</span>Lists
+    </div>
+    <div class="nav-item" onclick="navigate('t4')" id="nav-t4">
+      <span class="nav-dot"></span><span class="nav-num">04</span>Stacks
+    </div>
+    <div class="nav-item" onclick="navigate('t5')" id="nav-t5">
+      <span class="nav-dot"></span><span class="nav-num">05</span>Tree Data Structure
+    </div>
+    <div class="nav-item" onclick="navigate('t6')" id="nav-t6">
+      <span class="nav-dot"></span><span class="nav-num">06</span>Queue Data Structure
+    </div>
+    <div class="nav-item" onclick="navigate('t7')" id="nav-t7">
+      <span class="nav-dot"></span><span class="nav-num">07</span>Queue Implementation
+    </div>
+    <div class="nav-item" onclick="navigate('t8')" id="nav-t8">
+      <span class="nav-dot"></span><span class="nav-num">08</span>Sorting Algorithms
+    </div>
+    <div class="nav-item" onclick="navigate('t9')" id="nav-t9">
+      <span class="nav-dot"></span><span class="nav-num">09</span>Searching Algorithms
+    </div>
+    <div class="nav-item" onclick="navigate('t10')" id="nav-t10">
+      <span class="nav-dot"></span><span class="nav-num">10</span>Graph Data Structure
+    </div>
+    <div class="nav-item" onclick="navigate('exam')" id="nav-exam">
+      <span class="nav-dot" style="background:var(--accent4)"></span><span class="nav-num">★</span>Final Exam Prep
+    </div>
+  </div>
+</nav>
+
+<!-- ─── MAIN ─── -->
+<main id="main">
+  <div class="hero">
+    <div class="hero-badge">Adaptive Microlearning Platform</div>
+    <h1>Master <span>Data Structures</span><br>& Algorithms</h1>
+    <p class="hero-desc">Kenyan university-aligned course for BSD 211. Short lessons, adaptive quizzes, and a comprehensive end-of-semester exam prep — all in one place.</p>
+    <div class="hero-meta">
+      <div class="hero-stat">
+        <div class="hero-stat-icon" style="background:rgba(0,229,176,.1)">📚</div>
+        <div class="hero-stat-text"><strong>10 Topics</strong>Full curriculum coverage</div>
+      </div>
+      <div class="hero-stat">
+        <div class="hero-stat-icon" style="background:rgba(124,106,247,.1)">⚡</div>
+        <div class="hero-stat-text"><strong>Adaptive Quizzes</strong>Per lesson testing</div>
+      </div>
+      <div class="hero-stat">
+        <div class="hero-stat-icon" style="background:rgba(247,200,106,.1)">🎓</div>
+        <div class="hero-stat-text"><strong>Exam Bank</strong>50+ exam questions</div>
+      </div>
+    </div>
+  </div>
+
+  <div id="content-area">
+
+<!-- ══════════════════════ HOME ══════════════════════ -->
+<div class="screen active" id="screen-home">
+  <div class="page-title">Choose a Lesson</div>
+  <div class="page-sub">Work through each topic in order for the best learning experience. Complete a lesson to unlock the quiz.</div>
+  <div class="home-grid" id="topic-grid"></div>
+</div>
+
+<!-- ══════════════════════ TOPIC 1 ══════════════════════ -->
+<div class="screen" id="screen-t1">
+  <div class="lesson-header">
+    <div>
+      <div class="lesson-tag">Topic 01 · 5 min read</div>
+      <div class="lesson-title">Introduction to Data Structures & Algorithms</div>
+    </div>
+    <span class="lesson-time">⏱ 5–7 min</span>
+  </div>
+  <div class="lesson-summary">
+    <h3>📌 Lesson Summary</h3>
+    <p>This foundational lesson defines data structures, algorithms, and the core terminology you'll rely on throughout the course. Understanding these concepts is essential before diving into specific data structure types.</p>
+  </div>
+  <div class="content-block">
+    <h2>What is Data?</h2>
+    <p>Data is a collection of facts and figures, or a set of values referring to a specific item. Data can be classified into <strong>elementary items</strong> (cannot be further divided, e.g., Employee ID) and <strong>group items</strong> (can be subdivided, e.g., Employee Name → First, Middle, Last).</p>
+    <h3>What is a Data Structure?</h3>
+    <p>A <strong>Data Structure</strong> is a branch of Computer Science that studies how data is organised and managed to improve the efficiency of any process or program. It defines both the storage format and the relationships between data items.</p>
+    <div class="info-box tip">
+      <div class="info-icon">💡</div>
+      <div class="info-text"><strong>Real-World Analogy</strong>Think of a data structure like a filing cabinet — the drawer labels, folders, and ordering system determine how fast you can find a document. A well-organised cabinet (data structure) means faster retrieval.</div>
+    </div>
+    <h3>What is an Algorithm?</h3>
+    <p>An <strong>algorithm</strong> is a finite set of instructions that, when followed, accomplishes a specific task. A good algorithm must be: <strong>correct</strong>, <strong>efficient</strong>, <strong>finite</strong>, <strong>definite</strong>, and have <strong>clear input/output</strong>.</p>
+  </div>
+  <div class="content-block">
+    <h2>Key Terminology</h2>
+    <ul>
+      <li><strong>Data Items:</strong> A single unit of value (e.g., "Nairobi", 42)</li>
+      <li><strong>Entity & Attribute:</strong> An entity represents a class of objects; attributes define its properties</li>
+      <li><strong>Field:</strong> A single elementary unit of information about an entity</li>
+      <li><strong>Record:</strong> A collection of field values about a given entity</li>
+      <li><strong>File:</strong> A collection of records of a similar entity type</li>
+    </ul>
+    <h3>Linear vs Non-Linear Structures</h3>
+    <div class="table-wrap">
+      <table>
+        <tr><th>Type</th><th>Description</th><th>Examples</th></tr>
+        <tr><td>Linear</td><td>Elements arranged sequentially, each connected to the previous and next</td><td class="td-accent">Array, Stack, Queue, Linked List</td></tr>
+        <tr><td>Non-Linear</td><td>Elements not in sequence; each element can connect to multiple elements</td><td class="td-accent">Tree, Graph</td></tr>
+      </table>
+    </div>
+    <h3>Algorithm Complexity</h3>
+    <p><strong>Time Complexity</strong> measures how execution time grows with input size. <strong>Space Complexity</strong> measures memory usage. We use <strong>Big O notation</strong> to express the worst-case scenario.</p>
+    <div class="table-wrap">
+      <table>
+        <tr><th>Notation</th><th>Name</th><th>Example</th></tr>
+        <tr><td class="td-accent">O(1)</td><td>Constant</td><td>Array access by index</td></tr>
+        <tr><td class="td-accent">O(log n)</td><td>Logarithmic</td><td>Binary search</td></tr>
+        <tr><td class="td-accent">O(n)</td><td>Linear</td><td>Linear search</td></tr>
+        <tr><td class="td-accent">O(n²)</td><td>Quadratic</td><td>Bubble sort (worst case)</td></tr>
+      </table>
+    </div>
+  </div>
+  <div class="takeaways">
+    <h3>⭐ Key Takeaways</h3>
+    <div class="takeaway-item"><div class="takeaway-num">1</div><div class="takeaway-text">Data structures organise data to enable efficient storage, retrieval, and manipulation.</div></div>
+    <div class="takeaway-item"><div class="takeaway-num">2</div><div class="takeaway-text">Algorithms are step-by-step procedures with defined inputs, outputs, and must be finite and correct.</div></div>
+    <div class="takeaway-item"><div class="takeaway-num">3</div><div class="takeaway-text">Linear structures store elements sequentially; non-linear structures allow hierarchical or networked relationships.</div></div>
+    <div class="takeaway-item"><div class="takeaway-num">4</div><div class="takeaway-text">Big O notation describes worst-case time and space complexity — essential for evaluating algorithm efficiency.</div></div>
+    <div class="takeaway-item"><div class="takeaway-num">5</div><div class="takeaway-text">Choosing the right data structure depends on the type of data, operations needed, and memory constraints.</div></div>
+  </div>
+  <div class="lesson-nav">
+    <button class="btn btn-secondary" onclick="navigate('home')">← Back</button>
+    <button class="btn btn-quiz" onclick="startQuiz('t1')">Take Quiz →</button>
+  </div>
+</div>
+
+<!-- ══════════════════════ TOPIC 2 ══════════════════════ -->
+<div class="screen" id="screen-t2">
+  <div class="lesson-header">
+    <div>
+      <div class="lesson-tag">Topic 02 · 6 min read</div>
+      <div class="lesson-title">Arrays in Data Structures</div>
+    </div>
+    <span class="lesson-time">⏱ 6–8 min</span>
+  </div>
+  <div class="lesson-summary">
+    <h3>📌 Lesson Summary</h3>
+    <p>Arrays are the most fundamental data structure — a collection of similar data items stored in contiguous memory locations. Understanding arrays is prerequisite to mastering all other structures.</p>
+  </div>
+  <div class="content-block">
+    <h2>What is an Array?</h2>
+    <p>An array is a collection of <strong>similar data types</strong> stored at <strong>contiguous memory locations</strong>. Each element can be accessed using its <strong>index</strong>. In C, arrays are zero-indexed — the first element is at index 0.</p>
+    <div class="code-block">
+      <div class="code-header"><span>C — Array Declaration</span></div>
+      <pre>int marks[6];           // Array of 6 integers
+marks[0] = 90;          // First element
+marks[5] = 78;          // Last element
+
+// Formula to find address of element
+// Address of A[i] = Base Address + Size × (i - first_index)</pre>
+    </div>
+    <h3>Properties of Arrays</h3>
+    <ul>
+      <li>All elements are of the <strong>same data type</strong></li>
+      <li>Elements are stored in <strong>contiguous memory</strong></li>
+      <li>Elements can be <strong>randomly accessed</strong> via index in O(1) time</li>
+      <li>Array size is <strong>fixed at declaration</strong> (in most languages)</li>
+    </ul>
+  </div>
+  <div class="content-block">
+    <h2>Types of Arrays</h2>
+    <div class="table-wrap">
+      <table>
+        <tr><th>Type</th><th>Description</th></tr>
+        <tr><td><strong>1D Array</strong></td><td>Single row of elements: <code style="font-family:monospace;color:var(--accent3)">int a[5]</code></td></tr>
+        <tr><td><strong>2D Array</strong></td><td>Matrix (rows × columns): <code style="font-family:monospace;color:var(--accent3)">int a[3][4]</code></td></tr>
+        <tr><td><strong>Multi-dimensional</strong></td><td>3D or higher: <code style="font-family:monospace;color:var(--accent3)">int a[2][3][4]</code></td></tr>
+      </table>
+    </div>
+    <h3>Array Operations & Complexity</h3>
+    <div class="table-wrap">
+      <table>
+        <tr><th>Operation</th><th>Time Complexity</th><th>Notes</th></tr>
+        <tr><td>Access by index</td><td class="td-accent td-good">O(1)</td><td>Direct calculation</td></tr>
+        <tr><td>Linear search</td><td class="td-accent">O(n)</td><td>Scan each element</td></tr>
+        <tr><td>Binary search (sorted)</td><td class="td-accent td-good">O(log n)</td><td>Divide and conquer</td></tr>
+        <tr><td>Insert at end</td><td class="td-accent td-good">O(1)</td><td>If space available</td></tr>
+        <tr><td>Insert at beginning/middle</td><td class="td-accent td-bad">O(n)</td><td>Shifting required</td></tr>
+        <tr><td>Delete</td><td class="td-accent td-bad">O(n)</td><td>Shifting required</td></tr>
+      </table>
+    </div>
+    <div class="info-box warning">
+      <div class="info-icon">⚠️</div>
+      <div class="info-text"><strong>Common Pitfall</strong>Accessing an array element beyond its declared size causes <em>buffer overflow</em> — a serious programming error that can cause crashes or security vulnerabilities.</div>
+    </div>
+  </div>
+  <div class="takeaways">
+    <h3>⭐ Key Takeaways</h3>
+    <div class="takeaway-item"><div class="takeaway-num">1</div><div class="takeaway-text">Arrays store homogeneous elements in contiguous memory with O(1) random access via index.</div></div>
+    <div class="takeaway-item"><div class="takeaway-num">2</div><div class="takeaway-text">The address formula is: Base Address + Size × (i - first_index).</div></div>
+    <div class="takeaway-item"><div class="takeaway-num">3</div><div class="takeaway-text">Insertion/deletion in the middle is O(n) due to element shifting — arrays are inefficient for frequent modifications.</div></div>
+    <div class="takeaway-item"><div class="takeaway-num">4</div><div class="takeaway-text">Arrays can be 1D, 2D (matrix), or multi-dimensional.</div></div>
+  </div>
+  <div class="lesson-nav">
+    <button class="btn btn-secondary" onclick="navigate('t1')">← Topic 1</button>
+    <button class="btn btn-quiz" onclick="startQuiz('t2')">Take Quiz →</button>
+  </div>
+</div>
+
+<!-- ══════════════════════ TOPIC 3 ══════════════════════ -->
+<div class="screen" id="screen-t3">
+  <div class="lesson-header">
+    <div><div class="lesson-tag">Topic 03 · 5 min read</div><div class="lesson-title">List Data Structure</div></div>
+    <span class="lesson-time">⏱ 5–7 min</span>
+  </div>
+  <div class="lesson-summary"><h3>📌 Lesson Summary</h3><p>Lists are abstract data types that allow ordered, dynamic storage of elements. Unlike arrays, lists can grow and shrink in size and support various operations efficiently.</p></div>
+  <div class="content-block">
+    <h2>What is a List?</h2>
+    <p>A List is an <strong>abstract data type</strong> where elements are stored in an ordered manner for efficient retrieval. Lists allow <strong>repetition</strong> and support <strong>dynamic sizing</strong> — they grow as elements are added.</p>
+    <div class="code-block">
+      <div class="code-header"><span>Python — List Basics</span></div>
+      <pre>numbers = [1, 2, 3, 4, 5]        # Homogeneous list
+mixed   = [205, 'Nairobi', 8.56]  # Heterogeneous list
+
+numbers.append(6)    # Add element at end
+numbers.remove(3)    # Delete element by value
+print(numbers[0])    # Access element by index → 1</pre>
+    </div>
+    <h3>List vs Array</h3>
+    <div class="table-wrap">
+      <table>
+        <tr><th>Feature</th><th>Array</th><th>List</th></tr>
+        <tr><td>Size</td><td class="td-bad">Fixed at declaration</td><td class="td-good">Dynamic</td></tr>
+        <tr><td>Data types</td><td>Homogeneous only</td><td>Mixed (in most languages)</td></tr>
+        <tr><td>Memory</td><td>Contiguous</td><td>Can be non-contiguous</td></tr>
+        <tr><td>Access</td><td class="td-good">O(1) random access</td><td>O(n) for linked list</td></tr>
+      </table>
+    </div>
+  </div>
+  <div class="content-block">
+    <h2>List Operations</h2>
+    <ul>
+      <li><strong>Add/Insert:</strong> Add a new item to the list (at end or specific position)</li>
+      <li><strong>Replace/Reassign:</strong> Change the value at a specific index</li>
+      <li><strong>Delete/Remove:</strong> Remove an element by value or index</li>
+      <li><strong>Find/Lookup/Search:</strong> Retrieve an element at a given position</li>
+    </ul>
+    <h3>Linked List vs Array List</h3>
+    <p>A <strong>Linked List</strong> stores elements as nodes, each containing data and a pointer to the next node. Unlike arrays, nodes need not be contiguous in memory.</p>
+    <div class="code-block">
+      <div class="code-header"><span>Linked List Node — C Structure</span></div>
+      <pre>struct Node {
+    int data;
+    struct Node *next;  // pointer to next node
+};</pre>
+    </div>
+    <p>Types of Linked Lists: <strong>Singly Linked</strong> (one direction), <strong>Doubly Linked</strong> (two directions), <strong>Circular</strong> (last node points to first).</p>
+  </div>
+  <div class="takeaways">
+    <h3>⭐ Key Takeaways</h3>
+    <div class="takeaway-item"><div class="takeaway-num">1</div><div class="takeaway-text">Lists are ordered, dynamic ADTs that support insertion, deletion, search, and update operations.</div></div>
+    <div class="takeaway-item"><div class="takeaway-num">2</div><div class="takeaway-text">Linked lists use nodes with data and pointer fields; they are efficient for frequent insertions/deletions.</div></div>
+    <div class="takeaway-item"><div class="takeaway-num">3</div><div class="takeaway-text">Arrays offer O(1) random access; linked lists offer O(n) access but O(1) insertion/deletion at known positions.</div></div>
+    <div class="takeaway-item"><div class="takeaway-num">4</div><div class="takeaway-text">Three linked list types: singly, doubly, and circular — each with trade-offs in memory and traversal.</div></div>
+  </div>
+  <div class="lesson-nav"><button class="btn btn-secondary" onclick="navigate('t2')">← Topic 2</button><button class="btn btn-quiz" onclick="startQuiz('t3')">Take Quiz →</button></div>
+</div>
+
+<!-- ══════════════════════ TOPIC 4 ══════════════════════ -->
+<div class="screen" id="screen-t4">
+  <div class="lesson-header">
+    <div><div class="lesson-tag">Topic 04 · 7 min read</div><div class="lesson-title">Stack Data Structure</div></div>
+    <span class="lesson-time">⏱ 7–9 min</span>
+  </div>
+  <div class="lesson-summary"><h3>📌 Lesson Summary</h3><p>A stack is a linear data structure following LIFO (Last-In-First-Out). It is the backbone of function call management, expression evaluation, and undo operations in software.</p></div>
+  <div class="content-block">
+    <h2>What is a Stack?</h2>
+    <p>A Stack follows the <strong>LIFO</strong> (Last-In, First-Out) principle — the last element inserted is the first to be removed. It has a single access point called the <strong>top</strong>.</p>
+    <div class="info-box note"><div class="info-icon">📚</div><div class="info-text"><strong>Real-World Analogy</strong>Think of a stack of plates: you add to the top and remove from the top. You cannot access the bottom plate without removing all plates above it.</div></div>
+    <h3>Stack Operations</h3>
+    <ul>
+      <li><strong>push(x):</strong> Insert element x at the top. Causes <em>overflow</em> if stack is full.</li>
+      <li><strong>pop():</strong> Remove element from top. Causes <em>underflow</em> if stack is empty.</li>
+      <li><strong>peek()/top():</strong> Return top element without removing it.</li>
+      <li><strong>isEmpty():</strong> Returns true if stack has no elements.</li>
+      <li><strong>isFull():</strong> Returns true if stack has reached max capacity.</li>
+    </ul>
+    <div class="code-block">
+      <div class="code-header"><span>C — Stack Array Implementation</span></div>
+      <pre>#define MAX 5
+int stack[MAX], top = -1;
+
+void push(int x) {
+    if (top == MAX - 1) { printf("Overflow\n"); return; }
+    stack[++top] = x;
+}
+
+int pop() {
+    if (top == -1) { printf("Underflow\n"); return -1; }
+    return stack[top--];
+}
+
+int peek() { return stack[top]; }</pre>
+    </div>
+  </div>
+  <div class="content-block">
+    <h2>Stack Applications</h2>
+    <ul>
+      <li><strong>Function Call Stack:</strong> The OS uses a stack to manage function calls and return addresses</li>
+      <li><strong>Expression Evaluation:</strong> Infix → Postfix conversion uses a stack</li>
+      <li><strong>Undo Mechanism:</strong> Text editors store actions in a stack</li>
+      <li><strong>Parenthesis Matching:</strong> Validate balanced brackets in code</li>
+      <li><strong>Backtracking:</strong> Used in maze-solving and recursive algorithms</li>
+    </ul>
+    <h3>Infix vs Postfix</h3>
+    <div class="table-wrap">
+      <table>
+        <tr><th>Notation</th><th>Form</th><th>Example</th></tr>
+        <tr><td>Infix</td><td>Operator between operands</td><td class="td-accent">A + B</td></tr>
+        <tr><td>Postfix (RPN)</td><td>Operator after operands</td><td class="td-accent">A B +</td></tr>
+        <tr><td>Prefix (Polish)</td><td>Operator before operands</td><td class="td-accent">+ A B</td></tr>
+      </table>
+    </div>
+  </div>
+  <div class="takeaways">
+    <h3>⭐ Key Takeaways</h3>
+    <div class="takeaway-item"><div class="takeaway-num">1</div><div class="takeaway-text">Stacks use LIFO — the last element pushed is the first popped. top = -1 indicates an empty stack.</div></div>
+    <div class="takeaway-item"><div class="takeaway-num">2</div><div class="takeaway-text">Core operations: push (insert), pop (delete), peek (view top), isEmpty, isFull.</div></div>
+    <div class="takeaway-item"><div class="takeaway-num">3</div><div class="takeaway-text">Overflow occurs on push when full; Underflow occurs on pop when empty.</div></div>
+    <div class="takeaway-item"><div class="takeaway-num">4</div><div class="takeaway-text">Applications include function call management, expression evaluation, undo operations, and parenthesis matching.</div></div>
+    <div class="takeaway-item"><div class="takeaway-num">5</div><div class="takeaway-text">Stacks can be implemented using arrays (fixed size) or linked lists (dynamic size).</div></div>
+  </div>
+  <div class="lesson-nav"><button class="btn btn-secondary" onclick="navigate('t3')">← Topic 3</button><button class="btn btn-quiz" onclick="startQuiz('t4')">Take Quiz →</button></div>
+</div>
+
+<!-- ══════════════════════ TOPIC 5 ══════════════════════ -->
+<div class="screen" id="screen-t5">
+  <div class="lesson-header">
+    <div><div class="lesson-tag">Topic 05 · 9 min read</div><div class="lesson-title">Tree Data Structure</div></div>
+    <span class="lesson-time">⏱ 9–11 min</span>
+  </div>
+  <div class="lesson-summary"><h3>📌 Lesson Summary</h3><p>Trees are hierarchical, non-linear data structures used to represent relationships with parent-child connectivity. Binary trees and BSTs are the most commonly tested types in exams.</p></div>
+  <div class="content-block">
+    <h2>Tree Terminology</h2>
+    <div class="table-wrap">
+      <table>
+        <tr><th>Term</th><th>Definition</th></tr>
+        <tr><td><strong>Root</strong></td><td>The topmost node; has no parent</td></tr>
+        <tr><td><strong>Node</strong></td><td>Basic unit storing data + links to children</td></tr>
+        <tr><td><strong>Edge</strong></td><td>Connection between parent and child nodes. A tree with N nodes has N−1 edges</td></tr>
+        <tr><td><strong>Leaf Node</strong></td><td>A node with no children (external/terminal node)</td></tr>
+        <tr><td><strong>Internal Node</strong></td><td>A node with at least one child</td></tr>
+        <tr><td><strong>Height</strong></td><td>Longest path from a node to a leaf</td></tr>
+        <tr><td><strong>Depth/Level</strong></td><td>Distance from root (root = level 0)</td></tr>
+        <tr><td><strong>Degree</strong></td><td>Number of children of a node</td></tr>
+        <tr><td><strong>Subtree</strong></td><td>A node and all its descendants</td></tr>
+        <tr><td><strong>Siblings</strong></td><td>Nodes sharing the same parent</td></tr>
+      </table>
+    </div>
+  </div>
+  <div class="content-block">
+    <h2>Binary Tree</h2>
+    <p>A <strong>Binary Tree</strong> is a tree where each node has at most <strong>2 children</strong> (left and right). The node structure in C:</p>
+    <div class="code-block">
+      <div class="code-header"><span>C — Binary Tree Node</span></div>
+      <pre>struct node {
+    int data;
+    struct node *left;
+    struct node *right;
+};</pre>
+    </div>
+    <h3>Types of Binary Trees</h3>
+    <div class="table-wrap">
+      <table>
+        <tr><th>Type</th><th>Property</th></tr>
+        <tr><td><strong>Full (Strict)</strong></td><td>Every node has 0 or 2 children</td></tr>
+        <tr><td><strong>Complete</strong></td><td>All levels full except last; last level filled left-to-right</td></tr>
+        <tr><td><strong>Perfect</strong></td><td>All internal nodes have 2 children AND all leaves at same level</td></tr>
+        <tr><td><strong>Degenerate</strong></td><td>Every node has only 1 child (degrades to linked list)</td></tr>
+        <tr><td><strong>Balanced</strong></td><td>Left and right subtree heights differ by at most 1</td></tr>
+      </table>
+    </div>
+    <h3>Binary Search Tree (BST)</h3>
+    <p>In a BST: <strong>left subtree values < root value < right subtree values</strong>. This property enables efficient O(log n) search on average.</p>
+    <h3>Tree Traversals</h3>
+    <div class="table-wrap">
+      <table>
+        <tr><th>Traversal</th><th>Order</th><th>Use Case</th></tr>
+        <tr><td><strong>Inorder</strong></td><td>Left → Root → Right</td><td>Sorted output from BST</td></tr>
+        <tr><td><strong>Preorder</strong></td><td>Root → Left → Right</td><td>Copy tree structure</td></tr>
+        <tr><td><strong>Postorder</strong></td><td>Left → Right → Root</td><td>Delete tree, evaluate expressions</td></tr>
+      </table>
+    </div>
+  </div>
+  <div class="content-block">
+    <h2>AVL Tree</h2>
+    <p>An <strong>AVL Tree</strong> is a self-balancing BST. Every node has a <strong>Balance Factor = height(left) − height(right)</strong>, which must be −1, 0, or +1.</p>
+    <p>When the balance factor goes outside this range, <strong>rotations</strong> are performed:</p>
+    <ul>
+      <li><strong>LL Rotation:</strong> Clockwise rotation (node inserted in left subtree of left child)</li>
+      <li><strong>RR Rotation:</strong> Anti-clockwise rotation (node inserted in right subtree of right child)</li>
+      <li><strong>LR Rotation:</strong> RR then LL (double rotation)</li>
+      <li><strong>RL Rotation:</strong> LL then RR (double rotation)</li>
+    </ul>
+    <h3>B-Tree</h3>
+    <p>A <strong>B-Tree of order m</strong> is a balanced m-way tree used for disk indexing. Properties: each node has at most m children; all leaves are at the same level; root has at least 2 nodes.</p>
+  </div>
+  <div class="takeaways">
+    <h3>⭐ Key Takeaways</h3>
+    <div class="takeaway-item"><div class="takeaway-num">1</div><div class="takeaway-text">A tree is a non-linear, hierarchical structure. A tree with N nodes has exactly N−1 edges.</div></div>
+    <div class="takeaway-item"><div class="takeaway-num">2</div><div class="takeaway-text">BST property: left < root < right, enabling O(log n) average-case search.</div></div>
+    <div class="takeaway-item"><div class="takeaway-num">3</div><div class="takeaway-text">Three traversals: Inorder (sorted), Preorder (copy), Postorder (delete/evaluate).</div></div>
+    <div class="takeaway-item"><div class="takeaway-num">4</div><div class="takeaway-text">AVL trees maintain balance factor ∈ {−1, 0, +1} using LL, RR, LR, and RL rotations.</div></div>
+    <div class="takeaway-item"><div class="takeaway-num">5</div><div class="takeaway-text">B-Trees are used in database indexing; all leaf nodes must be at the same level.</div></div>
+  </div>
+  <div class="lesson-nav"><button class="btn btn-secondary" onclick="navigate('t4')">← Topic 4</button><button class="btn btn-quiz" onclick="startQuiz('t5')">Take Quiz →</button></div>
+</div>
+
+<!-- ══════════════════════ TOPIC 6 ══════════════════════ -->
+<div class="screen" id="screen-t6">
+  <div class="lesson-header">
+    <div><div class="lesson-tag">Topic 06 · 6 min read</div><div class="lesson-title">Queue Data Structure</div></div>
+    <span class="lesson-time">⏱ 6–8 min</span>
+  </div>
+  <div class="lesson-summary"><h3>📌 Lesson Summary</h3><p>A queue is a linear data structure following FIFO (First-In-First-Out). It models real-world waiting lines and is critical in OS scheduling, networking, and BFS graph traversal.</p></div>
+  <div class="content-block">
+    <h2>Queue Fundamentals</h2>
+    <p>A Queue follows <strong>FIFO</strong> — the first element inserted is the first removed. Think of a bank queue: the first person in line is served first.</p>
+    <ul>
+      <li><strong>Front:</strong> Position of the first element (next to be removed)</li>
+      <li><strong>Rear:</strong> Position of the last element (most recently added)</li>
+      <li><strong>Enqueue:</strong> Add element to the rear</li>
+      <li><strong>Dequeue:</strong> Remove element from the front</li>
+    </ul>
+    <div class="code-block">
+      <div class="code-header"><span>C — Queue Implementation</span></div>
+      <pre>int queue[MAX], front = -1, rear = -1;
+
+void enqueue(int x) {
+    if (rear == MAX - 1) { printf("Queue Full\n"); return; }
+    if (front == -1) front = 0;
+    queue[++rear] = x;
+}
+
+int dequeue() {
+    if (front == -1) { printf("Queue Empty\n"); return -1; }
+    int val = queue[front++];
+    if (front > rear) front = rear = -1; // reset
+    return val;
+}</pre>
+    </div>
+  </div>
+  <div class="content-block">
+    <h2>Types of Queues</h2>
+    <div class="table-wrap">
+      <table>
+        <tr><th>Type</th><th>Description</th></tr>
+        <tr><td><strong>Simple Queue</strong></td><td>Basic FIFO; insert at rear, remove from front</td></tr>
+        <tr><td><strong>Circular Queue</strong></td><td>Rear wraps around to front to utilise empty spaces</td></tr>
+        <tr><td><strong>Double-Ended Queue (Deque)</strong></td><td>Insert/delete from both ends</td></tr>
+        <tr><td><strong>Priority Queue</strong></td><td>Elements processed by priority, not arrival order</td></tr>
+      </table>
+    </div>
+    <h3>Queue Operations Complexity</h3>
+    <div class="table-wrap">
+      <table>
+        <tr><th>Operation</th><th>Time</th></tr>
+        <tr><td>Enqueue</td><td class="td-accent td-good">O(1)</td></tr>
+        <tr><td>Dequeue</td><td class="td-accent td-good">O(1)</td></tr>
+        <tr><td>Peek / getFront</td><td class="td-accent td-good">O(1)</td></tr>
+        <tr><td>Search</td><td class="td-accent">O(n)</td></tr>
+      </table>
+    </div>
+    <h3>Applications</h3>
+    <ul>
+      <li>CPU and disk scheduling in operating systems</li>
+      <li>Print spooler management</li>
+      <li>Breadth-First Search (BFS) in graphs</li>
+      <li>Network packet routing</li>
+      <li>Asynchronous data transfer (IO buffers)</li>
+    </ul>
+  </div>
+  <div class="takeaways">
+    <h3>⭐ Key Takeaways</h3>
+    <div class="takeaway-item"><div class="takeaway-num">1</div><div class="takeaway-text">Queues use FIFO — first in, first out. Insertion at rear, removal at front.</div></div>
+    <div class="takeaway-item"><div class="takeaway-num">2</div><div class="takeaway-text">Enqueue and Dequeue are both O(1) operations.</div></div>
+    <div class="takeaway-item"><div class="takeaway-num">3</div><div class="takeaway-text">Circular queues overcome the wasted memory problem of linear queues.</div></div>
+    <div class="takeaway-item"><div class="takeaway-num">4</div><div class="takeaway-text">Priority queues serve elements by importance, not order — used in CPU scheduling (e.g., shortest-job-first).</div></div>
+  </div>
+  <div class="lesson-nav"><button class="btn btn-secondary" onclick="navigate('t5')">← Topic 5</button><button class="btn btn-quiz" onclick="startQuiz('t6')">Take Quiz →</button></div>
+</div>
+
+<!-- ══════════════════════ TOPIC 7 ══════════════════════ -->
+<div class="screen" id="screen-t7">
+  <div class="lesson-header">
+    <div><div class="lesson-tag">Topic 07 · 6 min read</div><div class="lesson-title">Queue Implementation (C++ STL)</div></div>
+    <span class="lesson-time">⏱ 6–8 min</span>
+  </div>
+  <div class="lesson-summary"><h3>📌 Lesson Summary</h3><p>This topic covers practical queue implementation using the C++ Standard Template Library and custom array-based implementations, including all critical operations.</p></div>
+  <div class="content-block">
+    <h2>Queue in C++ STL</h2>
+    <p>C++ provides the <code style="color:var(--accent3);font-family:monospace">std::queue</code> container in the <code style="color:var(--accent3);font-family:monospace">&lt;queue&gt;</code> header, implementing FIFO behaviour.</p>
+    <div class="code-block">
+      <div class="code-header"><span>C++ — STL Queue</span></div>
+      <pre>#include &lt;iostream&gt;
+#include &lt;queue&gt;
+using namespace std;
+
+int main() {
+    queue&lt;int&gt; q;
+
+    q.push(3);    // enqueue
+    q.push(4);
+    q.push(5);
+
+    while (!q.empty()) {
+        cout &lt;&lt; q.front() &lt;&lt; " ";  // outputs: 3 4 5
+        q.pop();  // dequeue
+    }
+    return 0;
+}
+// Output: 3 4 5</pre>
+    </div>
+    <h3>Key STL Queue Methods</h3>
+    <div class="table-wrap">
+      <table>
+        <tr><th>Method</th><th>Description</th><th>Complexity</th></tr>
+        <tr><td class="td-accent">push(x)</td><td>Insert x at rear</td><td>O(1)</td></tr>
+        <tr><td class="td-accent">pop()</td><td>Remove front element</td><td>O(1)</td></tr>
+        <tr><td class="td-accent">front()</td><td>Access front element</td><td>O(1)</td></tr>
+        <tr><td class="td-accent">back()</td><td>Access rear element</td><td>O(1)</td></tr>
+        <tr><td class="td-accent">empty()</td><td>Returns true if queue is empty</td><td>O(1)</td></tr>
+        <tr><td class="td-accent">size()</td><td>Returns number of elements</td><td>O(1)</td></tr>
+      </table>
+    </div>
+    <div class="info-box tip"><div class="info-icon">💡</div><div class="info-text"><strong>Pro Tip</strong>In competitive programming, always check <code style="font-family:monospace">q.empty()</code> before calling <code style="font-family:monospace">q.front()</code> or <code style="font-family:monospace">q.pop()</code> to avoid undefined behaviour on an empty queue.</div></div>
+  </div>
+  <div class="takeaways">
+    <h3>⭐ Key Takeaways</h3>
+    <div class="takeaway-item"><div class="takeaway-num">1</div><div class="takeaway-text">C++ STL provides queue&lt;T&gt; inside &lt;queue&gt; header with O(1) push, pop, front, back operations.</div></div>
+    <div class="takeaway-item"><div class="takeaway-num">2</div><div class="takeaway-text">Always check empty() before accessing front or calling pop() to prevent runtime errors.</div></div>
+    <div class="takeaway-item"><div class="takeaway-num">3</div><div class="takeaway-text">Queues can be initialised from another queue using the copy constructor.</div></div>
+  </div>
+  <div class="lesson-nav"><button class="btn btn-secondary" onclick="navigate('t6')">← Topic 6</button><button class="btn btn-quiz" onclick="startQuiz('t7')">Take Quiz →</button></div>
+</div>
+
+<!-- ══════════════════════ TOPIC 8 ══════════════════════ -->
+<div class="screen" id="screen-t8">
+  <div class="lesson-header">
+    <div><div class="lesson-tag">Topic 08 · 9 min read</div><div class="lesson-title">Sorting Algorithms</div></div>
+    <span class="lesson-time">⏱ 9–11 min</span>
+  </div>
+  <div class="lesson-summary"><h3>📌 Lesson Summary</h3><p>Sorting algorithms rearrange data into a desired order. Understanding their time/space complexity and trade-offs is one of the most important skills in DS&A — and a frequent exam topic.</p></div>
+  <div class="content-block">
+    <h2>Sorting Fundamentals</h2>
+    <p>Sorting refers to arranging elements according to a comparison operator. Key concepts:</p>
+    <ul>
+      <li><strong>In-place:</strong> Sorts using O(1) extra memory (e.g., Selection, Bubble, Insertion Sort)</li>
+      <li><strong>Stable:</strong> Maintains relative order of equal elements (e.g., Merge Sort, Insertion Sort, Bubble Sort)</li>
+      <li><strong>Internal:</strong> All data fits in main memory</li>
+      <li><strong>External:</strong> Data is too large for memory; stored on disk</li>
+    </ul>
+    <h3>Complexity Comparison</h3>
+    <div class="table-wrap">
+      <table>
+        <tr><th>Algorithm</th><th>Best</th><th>Average</th><th>Worst</th><th>Space</th><th>Stable?</th></tr>
+        <tr><td><strong>Bubble Sort</strong></td><td class="td-good">O(n)</td><td class="td-bad">O(n²)</td><td class="td-bad">O(n²)</td><td>O(1)</td><td class="td-good">Yes</td></tr>
+        <tr><td><strong>Selection Sort</strong></td><td class="td-bad">O(n²)</td><td class="td-bad">O(n²)</td><td class="td-bad">O(n²)</td><td>O(1)</td><td class="td-bad">No</td></tr>
+        <tr><td><strong>Insertion Sort</strong></td><td class="td-good">O(n)</td><td class="td-bad">O(n²)</td><td class="td-bad">O(n²)</td><td>O(1)</td><td class="td-good">Yes</td></tr>
+        <tr><td><strong>Merge Sort</strong></td><td class="td-good">O(n log n)</td><td class="td-good">O(n log n)</td><td class="td-good">O(n log n)</td><td class="td-bad">O(n)</td><td class="td-good">Yes</td></tr>
+        <tr><td><strong>Quick Sort</strong></td><td class="td-good">O(n log n)</td><td class="td-good">O(n log n)</td><td class="td-bad">O(n²)</td><td>O(log n)</td><td class="td-bad">No</td></tr>
+        <tr><td><strong>Heap Sort</strong></td><td class="td-good">O(n log n)</td><td class="td-good">O(n log n)</td><td class="td-good">O(n log n)</td><td>O(1)</td><td class="td-bad">No</td></tr>
+      </table>
+    </div>
+  </div>
+  <div class="content-block">
+    <h2>Key Sorting Algorithms Explained</h2>
+    <h3>Bubble Sort</h3>
+    <p>Repeatedly compares adjacent elements and swaps them if out of order. Each pass "bubbles" the largest unsorted element to its correct position. Simple but O(n²) — inefficient for large datasets.</p>
+    <h3>Selection Sort</h3>
+    <p>Finds the minimum element in the unsorted portion and places it at the beginning. Performs fewer swaps than bubble sort. Always O(n²) — no best-case improvement. Basis for <strong>Heap Sort</strong>.</p>
+    <div class="code-block">
+      <div class="code-header"><span>C — Selection Sort</span></div>
+      <pre>for (int i = 0; i &lt; n-1; i++) {
+    int min_idx = i;
+    for (int j = i+1; j &lt; n; j++)
+        if (arr[j] &lt; arr[min_idx]) min_idx = j;
+    // Swap arr[i] with arr[min_idx]
+    int temp = arr[i]; arr[i] = arr[min_idx]; arr[min_idx] = temp;
+}</pre>
+    </div>
+    <h3>Merge Sort</h3>
+    <p>Divide-and-conquer: splits array in half recursively until single elements, then merges back in sorted order. Always O(n log n) — the gold standard for guaranteed performance. Requires O(n) extra space.</p>
+    <h3>Quick Sort</h3>
+    <p>Selects a <strong>pivot</strong>, partitions array into elements less than and greater than pivot, then recursively sorts each partition. Average O(n log n) but O(n²) worst case (sorted input with bad pivot).</p>
+  </div>
+  <div class="takeaways">
+    <h3>⭐ Key Takeaways</h3>
+    <div class="takeaway-item"><div class="takeaway-num">1</div><div class="takeaway-text">Bubble, Selection, and Insertion Sort are O(n²) — suitable only for small datasets.</div></div>
+    <div class="takeaway-item"><div class="takeaway-num">2</div><div class="takeaway-text">Merge Sort guarantees O(n log n) in all cases but requires O(n) extra space.</div></div>
+    <div class="takeaway-item"><div class="takeaway-num">3</div><div class="takeaway-text">Quick Sort averages O(n log n) but degrades to O(n²) with poor pivot selection on sorted data.</div></div>
+    <div class="takeaway-item"><div class="takeaway-num">4</div><div class="takeaway-text">Stable sorts preserve equal-element order (Bubble, Insertion, Merge). Selection and Quick Sort are not stable.</div></div>
+    <div class="takeaway-item"><div class="takeaway-num">5</div><div class="takeaway-text">Heap Sort uses a max-heap and is O(n log n) with O(1) space — but is not stable.</div></div>
+  </div>
+  <div class="lesson-nav"><button class="btn btn-secondary" onclick="navigate('t7')">← Topic 7</button><button class="btn btn-quiz" onclick="startQuiz('t8')">Take Quiz →</button></div>
+</div>
+
+<!-- ══════════════════════ TOPIC 9 ══════════════════════ -->
+<div class="screen" id="screen-t9">
+  <div class="lesson-header">
+    <div><div class="lesson-tag">Topic 09 · 7 min read</div><div class="lesson-title">Searching Algorithms</div></div>
+    <span class="lesson-time">⏱ 7–9 min</span>
+  </div>
+  <div class="lesson-summary"><h3>📌 Lesson Summary</h3><p>Searching algorithms locate elements within data collections. Linear search works on any data; binary search requires sorted data but is dramatically faster at O(log n).</p></div>
+  <div class="content-block">
+    <h2>Linear Search</h2>
+    <p>Also called <strong>Sequential Search</strong>. Examines each element one by one until the target is found or the list is exhausted. Works on <strong>unsorted</strong> data.</p>
+    <div class="code-block">
+      <div class="code-header"><span>Pseudo-code — Linear Search</span></div>
+      <pre>LinearSearch(collection, key):
+    for each element in collection:
+        if element == key:
+            return index of element
+    return "Not Found"</pre>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <tr><th>Case</th><th>Time Complexity</th><th>When</th></tr>
+        <tr><td>Best</td><td class="td-accent td-good">O(1)</td><td>Element is at first index</td></tr>
+        <tr><td>Average</td><td class="td-accent">O(n)</td><td>Element is in the middle</td></tr>
+        <tr><td>Worst</td><td class="td-accent td-bad">O(n)</td><td>Element is at last index or absent</td></tr>
+      </table>
+    </div>
+  </div>
+  <div class="content-block">
+    <h2>Binary Search</h2>
+    <p>Requires a <strong>sorted array</strong>. Divides the search space in half each step by comparing the target with the middle element. Dramatically faster than linear search for large data.</p>
+    <div class="code-block">
+      <div class="code-header"><span>C — Binary Search (Iterative)</span></div>
+      <pre>int binarySearch(int arr[], int n, int key) {
+    int low = 0, high = n - 1;
+    while (low &lt;= high) {
+        int mid = low + (high - low) / 2;
+        if (arr[mid] == key) return mid;
+        else if (arr[mid] &lt; key) low = mid + 1;
+        else high = mid - 1;
+    }
+    return -1; // Not found
+}</pre>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <tr><th>Case</th><th>Time Complexity</th></tr>
+        <tr><td>Best</td><td class="td-accent td-good">O(1)</td></tr>
+        <tr><td>Average / Worst</td><td class="td-accent td-good">O(log n)</td></tr>
+        <tr><td>Space</td><td class="td-accent">O(1) iterative / O(log n) recursive</td></tr>
+      </table>
+    </div>
+    <h3>Other Searching Algorithms</h3>
+    <div class="table-wrap">
+      <table>
+        <tr><th>Algorithm</th><th>Requirement</th><th>Time</th><th>Best For</th></tr>
+        <tr><td>Jump Search</td><td>Sorted array</td><td class="td-accent">O(√n)</td><td>Large sorted arrays</td></tr>
+        <tr><td>Interpolation Search</td><td>Uniformly distributed sorted</td><td class="td-accent td-good">O(log log n)</td><td>Uniformly distributed data</td></tr>
+        <tr><td>Fibonacci Search</td><td>Sorted array</td><td class="td-accent">O(log n)</td><td>When division is costly</td></tr>
+        <tr><td>Ternary Search</td><td>Sorted array</td><td class="td-accent">O(log₃ n)</td><td>Unimodal functions</td></tr>
+      </table>
+    </div>
+  </div>
+  <div class="takeaways">
+    <h3>⭐ Key Takeaways</h3>
+    <div class="takeaway-item"><div class="takeaway-num">1</div><div class="takeaway-text">Linear Search works on any data (sorted or not) with O(n) worst case.</div></div>
+    <div class="takeaway-item"><div class="takeaway-num">2</div><div class="takeaway-text">Binary Search requires sorted data and runs in O(log n) — far superior for large datasets.</div></div>
+    <div class="takeaway-item"><div class="takeaway-num">3</div><div class="takeaway-text">Binary Search halves the search space each iteration: after k iterations, only n/2ᵏ elements remain.</div></div>
+    <div class="takeaway-item"><div class="takeaway-num">4</div><div class="takeaway-text">Interpolation Search achieves O(log log n) for uniformly distributed data — faster than binary search in ideal conditions.</div></div>
+  </div>
+  <div class="lesson-nav"><button class="btn btn-secondary" onclick="navigate('t8')">← Topic 8</button><button class="btn btn-quiz" onclick="startQuiz('t9')">Take Quiz →</button></div>
+</div>
+
+<!-- ══════════════════════ TOPIC 10 ══════════════════════ -->
+<div class="screen" id="screen-t10">
+  <div class="lesson-header">
+    <div><div class="lesson-tag">Topic 10 · 7 min read</div><div class="lesson-title">Graph Data Structure</div></div>
+    <span class="lesson-time">⏱ 7–9 min</span>
+  </div>
+  <div class="lesson-summary"><h3>📌 Lesson Summary</h3><p>Graphs model networks of relationships between objects. They are used in social networks, GPS routing, and network topologies. BFS and DFS are the foundational traversal algorithms.</p></div>
+  <div class="content-block">
+    <h2>Graph Fundamentals</h2>
+    <p>A Graph G = (V, E) consists of a set of <strong>Vertices (V)</strong> and a set of <strong>Edges (E)</strong>. Edges connect pairs of vertices and may be directed or undirected.</p>
+    <h3>Types of Graphs</h3>
+    <div class="table-wrap">
+      <table>
+        <tr><th>Type</th><th>Description</th></tr>
+        <tr><td><strong>Null Graph</strong></td><td>No edges; only vertices</td></tr>
+        <tr><td><strong>Directed Graph (Digraph)</strong></td><td>Edges have direction (A→B ≠ B→A)</td></tr>
+        <tr><td><strong>Undirected Graph</strong></td><td>Edges are bidirectional</td></tr>
+        <tr><td><strong>Weighted Graph</strong></td><td>Edges have numeric weights (e.g., road distances)</td></tr>
+        <tr><td><strong>Connected Graph</strong></td><td>Every vertex is reachable from every other</td></tr>
+        <tr><td><strong>Complete Graph</strong></td><td>Every vertex has an edge to every other vertex</td></tr>
+        <tr><td><strong>Cyclic Graph</strong></td><td>Contains at least one cycle</td></tr>
+        <tr><td><strong>DAG</strong></td><td>Directed Acyclic Graph — no cycles, used in task scheduling</td></tr>
+        <tr><td><strong>Bipartite Graph</strong></td><td>Vertices split into two sets; edges only between sets</td></tr>
+      </table>
+    </div>
+  </div>
+  <div class="content-block">
+    <h2>Graph Representation</h2>
+    <h3>1. Adjacency Matrix</h3>
+    <p>An n×n matrix where entry [i][j] = 1 if edge exists between i and j, else 0. Simple but uses O(V²) space — wasteful for sparse graphs.</p>
+    <h3>2. Adjacency List</h3>
+    <p>An array of lists where each index stores the neighbours of that vertex. Space-efficient: O(V + E).</p>
+    <h3>Graph Traversals</h3>
+    <div class="table-wrap">
+      <table>
+        <tr><th>Traversal</th><th>Uses</th><th>Data Structure</th><th>Time</th></tr>
+        <tr><td><strong>BFS</strong> (Breadth-First)</td><td>Shortest path (unweighted), level-order</td><td>Queue</td><td class="td-accent">O(V + E)</td></tr>
+        <tr><td><strong>DFS</strong> (Depth-First)</td><td>Cycle detection, topological sort</td><td>Stack/Recursion</td><td class="td-accent">O(V + E)</td></tr>
+      </table>
+    </div>
+    <h3>Common Graph Algorithms</h3>
+    <ul>
+      <li><strong>Dijkstra's Algorithm:</strong> Shortest path in weighted graph (greedy, O((V+E) log V))</li>
+      <li><strong>Kruskal's / Prim's:</strong> Minimum Spanning Tree</li>
+      <li><strong>Topological Sort:</strong> Linear ordering of vertices in a DAG</li>
+    </ul>
+  </div>
+  <div class="takeaways">
+    <h3>⭐ Key Takeaways</h3>
+    <div class="takeaway-item"><div class="takeaway-num">1</div><div class="takeaway-text">A graph G = (V, E) models vertices (nodes) and edges (connections) — linear or weighted, directed or undirected.</div></div>
+    <div class="takeaway-item"><div class="takeaway-num">2</div><div class="takeaway-text">Adjacency matrix: O(V²) space; Adjacency list: O(V+E) — preferred for sparse graphs.</div></div>
+    <div class="takeaway-item"><div class="takeaway-num">3</div><div class="takeaway-text">BFS uses a queue and finds shortest unweighted paths; DFS uses a stack/recursion for deeper exploration.</div></div>
+    <div class="takeaway-item"><div class="takeaway-num">4</div><div class="takeaway-text">A DAG (Directed Acyclic Graph) is used in dependency resolution, task scheduling, and compilers.</div></div>
+  </div>
+  <div class="lesson-nav"><button class="btn btn-secondary" onclick="navigate('t9')">← Topic 9</button><button class="btn btn-quiz" onclick="startQuiz('t10')">Take Quiz →</button></div>
+</div>
+
+<!-- ══════════════════════ QUIZ SCREEN ══════════════════════ -->
+<div class="screen" id="screen-quiz">
+  <div class="lesson-header">
+    <div>
+      <div class="lesson-tag" id="quiz-topic-tag">Quiz</div>
+      <div class="lesson-title" id="quiz-title">Topic Quiz</div>
+    </div>
+  </div>
+  <div class="quiz-progress-wrap">
+    <div class="quiz-progress-bar"><div class="quiz-progress-fill" id="q-prog-fill"></div></div>
+    <div class="quiz-progress-text" id="q-prog-text">Question 1 of 4</div>
+  </div>
+  <div id="quiz-content"></div>
+  <div class="quiz-actions">
+    <button class="btn btn-secondary" id="btn-prev-q" onclick="prevQuestion()" disabled>← Previous</button>
+    <button class="btn btn-primary" id="btn-next-q" onclick="nextQuestion()">Next →</button>
+    <button class="btn btn-quiz" id="btn-submit-q" onclick="submitQuiz()" style="display:none">Submit Quiz</button>
+  </div>
+</div>
+
+<!-- ══════════════════════ RESULTS SCREEN ══════════════════════ -->
+<div class="screen" id="screen-results">
+  <div id="results-content"></div>
+</div>
+
+<!-- ══════════════════════ END OF SEMESTER EXAM ══════════════════════ -->
+<div class="screen" id="screen-exam">
+  <div class="page-title">🎓 End-of-Semester Exam Preparation</div>
+  <div class="page-sub">BSD 211 — Data Structures & Algorithms · Comprehensive Question Bank with Full Answers</div>
+
+  <div class="info-box note"><div class="info-icon">📋</div><div class="info-text"><strong>How to Use This Exam Bank</strong>Click any question to reveal the model answer. Work through each section independently before checking answers. These questions cover all likely exam formats: definitions, short answer, algorithms, and code analysis.</div></div>
+
+  <!-- SECTION 1 -->
+  <div class="exam-section">
+    <div class="exam-section-title">📖 Section 1: Data Structures Fundamentals</div>
+
+    <div class="exam-q" onclick="toggleExam(this)">
+      <div class="exam-q-head"><div class="exam-q-text">1. Define a Data Structure. Explain the two main categories of data structures with examples.</div><div class="exam-toggle">+</div></div>
+      <div class="exam-answer"><div class="ans-label">Model Answer</div><p>A <strong>Data Structure</strong> is a method of organising, storing, and managing data in a computer so that it can be accessed and modified efficiently. It defines both the storage format and the operations that can be performed on data.</p><ul><li><strong>Linear Data Structures:</strong> Elements arranged sequentially, each connected to the previous/next. Examples: Arrays, Stacks, Queues, Linked Lists.</li><li><strong>Non-Linear Data Structures:</strong> Elements not in sequence; one element can be connected to many. Examples: Trees, Graphs.</li></ul></div>
+    </div>
+
+    <div class="exam-q" onclick="toggleExam(this)">
+      <div class="exam-q-head"><div class="exam-q-text">2. Distinguish between an Array and a Linked List. State two advantages and two disadvantages of each.</div><div class="exam-toggle">+</div></div>
+      <div class="exam-answer"><div class="ans-label">Model Answer</div>
+        <p><strong>Array:</strong></p>
+        <ul><li>Advantages: O(1) random access; cache-friendly contiguous storage</li><li>Disadvantages: Fixed size; O(n) insertion/deletion (shifting required)</li></ul>
+        <p><strong>Linked List:</strong></p>
+        <ul><li>Advantages: Dynamic size; O(1) insertion/deletion at known position</li><li>Disadvantages: O(n) access by index; extra memory for pointers</li></ul>
+      </div>
+    </div>
+
+    <div class="exam-q" onclick="toggleExam(this)">
+      <div class="exam-q-head"><div class="exam-q-text">3. What is Big O notation? Give examples of O(1), O(log n), O(n), and O(n²) operations in data structures.</div><div class="exam-toggle">+</div></div>
+      <div class="exam-answer"><div class="ans-label">Model Answer</div><p>Big O notation describes the <strong>worst-case time or space complexity</strong> of an algorithm as a function of input size n. It ignores constants and lower-order terms.</p><ul><li><strong>O(1) — Constant:</strong> Accessing an array element by index (<code>arr[5]</code>)</li><li><strong>O(log n) — Logarithmic:</strong> Binary search on a sorted array</li><li><strong>O(n) — Linear:</strong> Linear search; traversing a linked list</li><li><strong>O(n²) — Quadratic:</strong> Bubble sort, Selection sort (nested loops)</li></ul></div>
+    </div>
+
+    <div class="exam-q" onclick="toggleExam(this)">
+      <div class="exam-q-head"><div class="exam-q-text">4. Given an array with base address 1000 and each element occupying 4 bytes, find the address of element at index 7 (0-based indexing).</div><div class="exam-toggle">+</div></div>
+      <div class="exam-answer"><div class="ans-label">Model Answer</div><p>Formula: <code>Address = Base + Size × (index − first_index)</code></p><p>Address = 1000 + 4 × (7 − 0) = 1000 + 28 = <strong>1028</strong></p></div>
+    </div>
+  </div>
+
+  <!-- SECTION 2 -->
+  <div class="exam-section">
+    <div class="exam-section-title">📚 Section 2: Stacks & Queues</div>
+
+    <div class="exam-q" onclick="toggleExam(this)">
+      <div class="exam-q-head"><div class="exam-q-text">5. Explain the LIFO principle of a Stack with a real-world example. List all standard stack operations.</div><div class="exam-toggle">+</div></div>
+      <div class="exam-answer"><div class="ans-label">Model Answer</div><p>A Stack follows <strong>LIFO (Last-In, First-Out)</strong> — the last element inserted is the first to be removed. Real-world example: a pile of plates. You add to the top and only remove from the top.</p><p>Standard operations:</p><ul><li><strong>push(x):</strong> Insert element x at the top</li><li><strong>pop():</strong> Remove and return top element</li><li><strong>peek()/top():</strong> Return top element without removing</li><li><strong>isEmpty():</strong> True if no elements present</li><li><strong>isFull():</strong> True if maximum capacity reached</li><li><strong>count():</strong> Return number of elements</li></ul></div>
+    </div>
+
+    <div class="exam-q" onclick="toggleExam(this)">
+      <div class="exam-q-head"><div class="exam-q-text">6. Convert the infix expression A + B * C − D to postfix using a stack. Show each step.</div><div class="exam-toggle">+</div></div>
+      <div class="exam-answer"><div class="ans-label">Model Answer</div>
+        <p>Precedence: * > +, − (left to right)</p>
+        <p>Steps: Read each symbol left to right. Operands go directly to output. Operators: pop from stack if top operator has higher/equal precedence.</p>
+        <ul>
+          <li>A → output: <strong>A</strong></li>
+          <li>+ → stack: [+]</li>
+          <li>B → output: <strong>A B</strong></li>
+          <li>* (higher than +) → stack: [+, *]</li>
+          <li>C → output: <strong>A B C</strong></li>
+          <li>− (lower than *) → pop *, pop + → output: <strong>A B C * +</strong>, push −</li>
+          <li>D → output: <strong>A B C * + D</strong></li>
+          <li>End: pop − → output: <strong>A B C * + D −</strong></li>
+        </ul>
+        <p><strong>Postfix result: A B C * + D −</strong></p>
+      </div>
+    </div>
+
+    <div class="exam-q" onclick="toggleExam(this)">
+      <div class="exam-q-head"><div class="exam-q-text">7. Describe the FIFO principle of a Queue. What are the differences between a Simple Queue and a Circular Queue?</div><div class="exam-toggle">+</div></div>
+      <div class="exam-answer"><div class="ans-label">Model Answer</div><p><strong>FIFO (First-In, First-Out):</strong> The first element added is the first to be removed, like a line at a bank.</p><p><strong>Simple Queue vs Circular Queue:</strong></p><ul><li><strong>Simple:</strong> Elements inserted at rear, removed from front. Once front advances, vacated slots cannot be reused — causes "false overflow" when the array is not actually full.</li><li><strong>Circular:</strong> The rear pointer wraps back to index 0 when it reaches the end of the array, utilising all available space. Solved using modular arithmetic: <code>rear = (rear + 1) % MAX</code></li></ul></div>
+    </div>
+
+    <div class="exam-q" onclick="toggleExam(this)">
+      <div class="exam-q-head"><div class="exam-q-text">8. Write the algorithm (pseudocode) for enqueue and dequeue operations on a queue implemented as an array.</div><div class="exam-toggle">+</div></div>
+      <div class="exam-answer"><div class="ans-label">Model Answer</div>
+        <p><strong>Enqueue:</strong></p>
+        <ul><li>If rear == MAX − 1: return "Overflow"</li><li>If front == −1: set front = 0</li><li>Increment rear; queue[rear] = value</li></ul>
+        <p><strong>Dequeue:</strong></p>
+        <ul><li>If front == −1: return "Underflow"</li><li>value = queue[front]</li><li>If front == rear: reset front = rear = −1 (queue is now empty)</li><li>Else: front++</li><li>Return value</li></ul>
+      </div>
+    </div>
+
+    <div class="exam-q" onclick="toggleExam(this)">
+      <div class="exam-q-head"><div class="exam-q-text">9. List FOUR applications each of Stacks and Queues in computing.</div><div class="exam-toggle">+</div></div>
+      <div class="exam-answer"><div class="ans-label">Model Answer</div>
+        <p><strong>Stack Applications:</strong></p>
+        <ul><li>Function call management (call stack)</li><li>Infix to postfix conversion and expression evaluation</li><li>Undo/redo operations in editors</li><li>Parenthesis/bracket matching in compilers</li></ul>
+        <p><strong>Queue Applications:</strong></p>
+        <ul><li>CPU scheduling (round-robin)</li><li>Print spooler management</li><li>Breadth-First Search (BFS) in graphs</li><li>Network packet routing and buffering</li></ul>
+      </div>
+    </div>
+  </div>
+
+  <!-- SECTION 3 -->
+  <div class="exam-section">
+    <div class="exam-section-title">🌳 Section 3: Trees</div>
+
+    <div class="exam-q" onclick="toggleExam(this)">
+      <div class="exam-q-head"><div class="exam-q-text">10. Define the following tree terminologies: Root, Leaf Node, Internal Node, Height, Depth, Degree, and Subtree.</div><div class="exam-toggle">+</div></div>
+      <div class="exam-answer"><div class="ans-label">Model Answer</div>
+        <ul>
+          <li><strong>Root:</strong> Topmost node with no parent</li>
+          <li><strong>Leaf Node:</strong> Node with no children (external/terminal node)</li>
+          <li><strong>Internal Node:</strong> Node with at least one child</li>
+          <li><strong>Height of node x:</strong> Length of the longest path from x to a leaf node</li>
+          <li><strong>Depth (Level) of node x:</strong> Number of edges from root to x (root has depth 0)</li>
+          <li><strong>Degree:</strong> Number of children of a node</li>
+          <li><strong>Subtree:</strong> A node and all its descendants, viewed as an independent tree</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="exam-q" onclick="toggleExam(this)">
+      <div class="exam-q-head"><div class="exam-q-text">11. For a binary tree with n nodes, state: (a) the maximum and minimum number of edges; (b) the formula for minimum height.</div><div class="exam-toggle">+</div></div>
+      <div class="exam-answer"><div class="ans-label">Model Answer</div>
+        <ul>
+          <li><strong>(a) Number of edges:</strong> A tree with n nodes always has exactly <strong>n − 1 edges</strong>.</li>
+          <li><strong>(b) Minimum height:</strong> h = ⌊log₂(n+1)⌋ − 1, derived from n = 2^(h+1) − 1 → h = log₂(n+1) − 1</li>
+          <li><strong>Maximum height (degenerate):</strong> h = n − 1 (each node has only one child)</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="exam-q" onclick="toggleExam(this)">
+      <div class="exam-q-head"><div class="exam-q-text">12. Draw and explain the three tree traversal methods (Inorder, Preorder, Postorder) using the tree: root=1, left=2, right=3, 2's children=4,5, 3's right child=6.</div><div class="exam-toggle">+</div></div>
+      <div class="exam-answer"><div class="ans-label">Model Answer</div>
+        <p>Tree structure: 1(root) → left:2 → left:4, right:5; right:3 → right:6</p>
+        <ul>
+          <li><strong>Inorder (L-Root-R):</strong> 4 → 2 → 5 → 1 → 3 → 6 <em>(gives sorted order for BST)</em></li>
+          <li><strong>Preorder (Root-L-R):</strong> 1 → 2 → 4 → 5 → 3 → 6 <em>(used to copy/serialise a tree)</em></li>
+          <li><strong>Postorder (L-R-Root):</strong> 4 → 5 → 2 → 6 → 3 → 1 <em>(used to delete a tree or evaluate expression trees)</em></li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="exam-q" onclick="toggleExam(this)">
+      <div class="exam-q-head"><div class="exam-q-text">13. What is an AVL Tree? What is the Balance Factor and what values are acceptable? Describe the four types of rotations used to rebalance an AVL tree.</div><div class="exam-toggle">+</div></div>
+      <div class="exam-answer"><div class="ans-label">Model Answer</div>
+        <p>An <strong>AVL Tree</strong> is a self-balancing Binary Search Tree invented by Adelson-Velsky and Landis (1962). Every node maintains a Balance Factor.</p>
+        <p><strong>Balance Factor = height(left subtree) − height(right subtree)</strong></p>
+        <p>Acceptable values: <strong>−1, 0, or +1</strong>. If any node's BF goes outside this range, rotations are performed.</p>
+        <ul>
+          <li><strong>LL Rotation (Right rotation):</strong> Node inserted in left subtree of left child. Clockwise rotation.</li>
+          <li><strong>RR Rotation (Left rotation):</strong> Node inserted in right subtree of right child. Anticlockwise rotation.</li>
+          <li><strong>LR Rotation (Left-Right):</strong> RR rotation on left child, then LL on the unbalanced node.</li>
+          <li><strong>RL Rotation (Right-Left):</strong> LL rotation on right child, then RR on the unbalanced node.</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="exam-q" onclick="toggleExam(this)">
+      <div class="exam-q-head"><div class="exam-q-text">14. Construct an AVL tree by inserting the values: 10, 20, 30. Show the rotations performed.</div><div class="exam-toggle">+</div></div>
+      <div class="exam-answer"><div class="ans-label">Model Answer</div>
+        <ul>
+          <li>Insert 10 → Tree: [10] BF=0. Balanced.</li>
+          <li>Insert 20 → Tree: 10→right:20 BF of 10 = −1. Balanced.</li>
+          <li>Insert 30 → Tree: 10→right:20→right:30. BF of 10 = −2. <strong>Right-Right imbalance → RR Rotation (anticlockwise) on node 10.</strong></li>
+          <li>Result: 20 becomes root, 10 is left child, 30 is right child. All BF = 0. <strong>Balanced.</strong></li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="exam-q" onclick="toggleExam(this)">
+      <div class="exam-q-head"><div class="exam-q-text">15. Define a B-Tree of order m. State its four key properties.</div><div class="exam-toggle">+</div></div>
+      <div class="exam-answer"><div class="ans-label">Model Answer</div>
+        <p>A <strong>B-Tree of order m</strong> is a self-balancing, sorted tree data structure designed for disk storage and database indexing.</p>
+        <ul>
+          <li>Every node has at most <strong>m children</strong></li>
+          <li>Every internal node (except root and leaves) has at least <strong>⌈m/2⌉ children</strong></li>
+          <li>The root has at least <strong>2 children</strong> (unless it is a leaf)</li>
+          <li>All <strong>leaf nodes must be at the same level</strong></li>
+          <li>Each node contains at most <strong>m−1 keys</strong></li>
+        </ul>
+      </div>
+    </div>
+  </div>
+
+  <!-- SECTION 4 -->
+  <div class="exam-section">
+    <div class="exam-section-title">⚡ Section 4: Sorting Algorithms</div>
+
+    <div class="exam-q" onclick="toggleExam(this)">
+      <div class="exam-q-head"><div class="exam-q-text">16. Trace Bubble Sort on the array [64, 34, 25, 12, 22, 11, 90]. Show each pass.</div><div class="exam-toggle">+</div></div>
+      <div class="exam-answer"><div class="ans-label">Model Answer</div>
+        <p>Bubble Sort: compare adjacent pairs, swap if left > right, largest "bubbles" to end.</p>
+        <ul>
+          <li><strong>Pass 1:</strong> [34, 25, 12, 22, 11, 64, 90] → 90 in position</li>
+          <li><strong>Pass 2:</strong> [25, 12, 22, 11, 34, 64, 90] → 64 in position</li>
+          <li><strong>Pass 3:</strong> [12, 22, 11, 25, 34, 64, 90] → 34 in position</li>
+          <li><strong>Pass 4:</strong> [12, 11, 22, 25, 34, 64, 90]</li>
+          <li><strong>Pass 5:</strong> [11, 12, 22, 25, 34, 64, 90] ✓</li>
+        </ul>
+        <p>Time: O(n²) worst case. Stable sort. O(1) space.</p>
+      </div>
+    </div>
+
+    <div class="exam-q" onclick="toggleExam(this)">
+      <div class="exam-q-head"><div class="exam-q-text">17. Compare Merge Sort and Quick Sort with respect to: time complexity (best/average/worst), space complexity, stability, and use cases.</div><div class="exam-toggle">+</div></div>
+      <div class="exam-answer"><div class="ans-label">Model Answer</div>
+        <div style="overflow-x:auto"><table><tr><th>Feature</th><th>Merge Sort</th><th>Quick Sort</th></tr><tr><td>Best</td><td>O(n log n)</td><td>O(n log n)</td></tr><tr><td>Average</td><td>O(n log n)</td><td>O(n log n)</td></tr><tr><td>Worst</td><td>O(n log n)</td><td>O(n²) — sorted array, bad pivot</td></tr><tr><td>Space</td><td>O(n) — needs extra array</td><td>O(log n) — in-place</td></tr><tr><td>Stable?</td><td>Yes</td><td>No</td></tr><tr><td>Best for</td><td>Linked lists; guaranteed O(n log n)</td><td>In-memory random data; usually faster in practice</td></tr></table></div>
+      </div>
+    </div>
+
+    <div class="exam-q" onclick="toggleExam(this)">
+      <div class="exam-q-head"><div class="exam-q-text">18. Explain what a "stable" sorting algorithm means and identify which common algorithms are stable.</div><div class="exam-toggle">+</div></div>
+      <div class="exam-answer"><div class="ans-label">Model Answer</div><p>A sorting algorithm is <strong>stable</strong> if it preserves the relative order of elements with equal keys. Example: if two students both scored 75, a stable sort keeps them in their original order.</p><p><strong>Stable:</strong> Bubble Sort, Insertion Sort, Merge Sort, Counting Sort, Radix Sort</p><p><strong>Unstable:</strong> Selection Sort, Quick Sort, Heap Sort</p></div>
+    </div>
+
+    <div class="exam-q" onclick="toggleExam(this)">
+      <div class="exam-q-head"><div class="exam-q-text">19. What is the difference between in-place sorting and external sorting? Give one example of each.</div><div class="exam-toggle">+</div></div>
+      <div class="exam-answer"><div class="ans-label">Model Answer</div>
+        <ul>
+          <li><strong>In-place sorting:</strong> Sorts using O(1) extra memory (works directly on the input array). Example: <strong>Selection Sort, Heap Sort</strong></li>
+          <li><strong>External sorting:</strong> Used when data is too large to fit in main memory; stored on disk. Example: <strong>External Merge Sort</strong> (used in database systems for large file sorting)</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="exam-q" onclick="toggleExam(this)">
+      <div class="exam-q-head"><div class="exam-q-text">20. Trace Selection Sort on [29, 10, 14, 37, 13]. Show all passes and swaps.</div><div class="exam-toggle">+</div></div>
+      <div class="exam-answer"><div class="ans-label">Model Answer</div>
+        <ul>
+          <li><strong>Pass 1:</strong> min=10 (index 1). Swap with index 0 → [<u>10</u>, 29, 14, 37, 13]</li>
+          <li><strong>Pass 2:</strong> min=13 (index 4). Swap with index 1 → [10, <u>13</u>, 14, 37, 29]</li>
+          <li><strong>Pass 3:</strong> min=14 (index 2). No swap → [10, 13, <u>14</u>, 37, 29]</li>
+          <li><strong>Pass 4:</strong> min=29 (index 4). Swap with index 3 → [10, 13, 14, <u>29</u>, 37]</li>
+          <li><strong>Result: [10, 13, 14, 29, 37] ✓</strong></li>
+        </ul>
+      </div>
+    </div>
+  </div>
+
+  <!-- SECTION 5 -->
+  <div class="exam-section">
+    <div class="exam-section-title">🔍 Section 5: Searching Algorithms</div>
+
+    <div class="exam-q" onclick="toggleExam(this)">
+      <div class="exam-q-head"><div class="exam-q-text">21. Trace Binary Search for key = 45 in the sorted array [2, 5, 8, 12, 16, 23, 38, 45, 56, 72, 91].</div><div class="exam-toggle">+</div></div>
+      <div class="exam-answer"><div class="ans-label">Model Answer</div>
+        <p>Array size = 11. Indices 0–10.</p>
+        <ul>
+          <li><strong>Step 1:</strong> low=0, high=10, mid=5. arr[5]=23. 45 > 23 → low = 6</li>
+          <li><strong>Step 2:</strong> low=6, high=10, mid=8. arr[8]=56. 45 < 56 → high = 7</li>
+          <li><strong>Step 3:</strong> low=6, high=7, mid=6. arr[6]=38. 45 > 38 → low = 7</li>
+          <li><strong>Step 4:</strong> low=7, high=7, mid=7. arr[7]=45. <strong>Match found at index 7!</strong></li>
+        </ul>
+        <p>Only 4 comparisons vs 8 for linear search. Demonstrates O(log n) efficiency.</p>
+      </div>
+    </div>
+
+    <div class="exam-q" onclick="toggleExam(this)">
+      <div class="exam-q-head"><div class="exam-q-text">22. Compare Linear Search and Binary Search in terms of: time complexity, prerequisites, and best use scenarios.</div><div class="exam-toggle">+</div></div>
+      <div class="exam-answer"><div class="ans-label">Model Answer</div>
+        <div style="overflow-x:auto"><table><tr><th>Feature</th><th>Linear Search</th><th>Binary Search</th></tr><tr><td>Best Case</td><td>O(1)</td><td>O(1)</td></tr><tr><td>Average/Worst</td><td>O(n)</td><td>O(log n)</td></tr><tr><td>Prerequisite</td><td>None (works on unsorted)</td><td>Array must be sorted</td></tr><tr><td>Space</td><td>O(1)</td><td>O(1) iterative / O(log n) recursive</td></tr><tr><td>Best for</td><td>Small or unsorted data</td><td>Large, sorted datasets</td></tr></table></div>
+      </div>
+    </div>
+
+    <div class="exam-q" onclick="toggleExam(this)">
+      <div class="exam-q-head"><div class="exam-q-text">23. Explain Interpolation Search. Under what conditions does it achieve O(log log n) time complexity?</div><div class="exam-toggle">+</div></div>
+      <div class="exam-answer"><div class="ans-label">Model Answer</div><p>Interpolation Search improves on binary search by estimating the position of the target using a formula analogous to how humans search a phone book.</p><p><strong>Position formula:</strong> pos = low + [(key − arr[low]) × (high − low)] / (arr[high] − arr[low])</p><p>It achieves <strong>O(log log n)</strong> time when the data is <strong>uniformly distributed</strong> — the gaps between elements are roughly equal. For non-uniform data, the worst case degrades to <strong>O(n)</strong>.</p></div>
+    </div>
+
+    <div class="exam-q" onclick="toggleExam(this)">
+      <div class="exam-q-head"><div class="exam-q-text">24. A linear search is performed on an unsorted array of 1,000 elements. What is the expected (average) number of comparisons to find an element?</div><div class="exam-toggle">+</div></div>
+      <div class="exam-answer"><div class="ans-label">Model Answer</div><p>For a linear search on n elements where the element is equally likely to be at any position, the <strong>average number of comparisons = (n + 1) / 2</strong>.</p><p>For n = 1,000: Average = (1,000 + 1) / 2 = <strong>500.5 ≈ 500 comparisons</strong>.</p><p>Compare with binary search: log₂(1000) ≈ <strong>10 comparisons</strong> — 50× faster on sorted data.</p></div>
+    </div>
+  </div>
+
+  <!-- SECTION 6 -->
+  <div class="exam-section">
+    <div class="exam-section-title">🕸️ Section 6: Graph Data Structures</div>
+
+    <div class="exam-q" onclick="toggleExam(this)">
+      <div class="exam-q-head"><div class="exam-q-text">25. Define a Graph. Explain the difference between a directed and undirected graph with examples.</div><div class="exam-toggle">+</div></div>
+      <div class="exam-answer"><div class="ans-label">Model Answer</div><p>A <strong>Graph G = (V, E)</strong> is a non-linear data structure consisting of a set of Vertices V and Edges E connecting pairs of vertices.</p><ul><li><strong>Undirected Graph:</strong> Edges have no direction — if A connects to B, then B also connects to A. Example: Facebook friendships (mutual).</li><li><strong>Directed Graph (Digraph):</strong> Edges have direction — an edge from A→B does not imply B→A. Example: Twitter follows (one-way).</li></ul></div>
+    </div>
+
+    <div class="exam-q" onclick="toggleExam(this)">
+      <div class="exam-q-head"><div class="exam-q-text">26. Compare Adjacency Matrix and Adjacency List representations of a graph. When would you use each?</div><div class="exam-toggle">+</div></div>
+      <div class="exam-answer"><div class="ans-label">Model Answer</div>
+        <div style="overflow-x:auto"><table><tr><th>Feature</th><th>Adjacency Matrix</th><th>Adjacency List</th></tr><tr><td>Space</td><td>O(V²)</td><td>O(V + E)</td></tr><tr><td>Check edge (u,v)</td><td>O(1)</td><td>O(degree of u)</td></tr><tr><td>Add edge</td><td>O(1)</td><td>O(1)</td></tr><tr><td>Find all neighbours</td><td>O(V)</td><td>O(degree)</td></tr><tr><td>Best for</td><td>Dense graphs (many edges)</td><td>Sparse graphs (few edges)</td></tr></table></div>
+      </div>
+    </div>
+
+    <div class="exam-q" onclick="toggleExam(this)">
+      <div class="exam-q-head"><div class="exam-q-text">27. Explain Breadth-First Search (BFS) and Depth-First Search (DFS). State the data structure used by each and their time complexity.</div><div class="exam-toggle">+</div></div>
+      <div class="exam-answer"><div class="ans-label">Model Answer</div>
+        <p><strong>BFS (Breadth-First Search):</strong> Visits all neighbours of a vertex before moving to the next level. Uses a <strong>Queue</strong>. Finds shortest path in unweighted graphs. Time: <strong>O(V + E)</strong>.</p>
+        <p><strong>DFS (Depth-First Search):</strong> Explores as far as possible along each branch before backtracking. Uses a <strong>Stack or Recursion</strong>. Used for cycle detection, topological sorting. Time: <strong>O(V + E)</strong>.</p>
+      </div>
+    </div>
+
+    <div class="exam-q" onclick="toggleExam(this)">
+      <div class="exam-q-head"><div class="exam-q-text">28. What is a Directed Acyclic Graph (DAG)? Give two real-world applications of DAGs.</div><div class="exam-toggle">+</div></div>
+      <div class="exam-answer"><div class="ans-label">Model Answer</div><p>A <strong>DAG</strong> is a directed graph with no cycles — you cannot start at a vertex and return to the same vertex by following directed edges.</p><p>Applications:</p><ul><li><strong>Task Scheduling:</strong> Prerequisites are modelled as edges; tasks with no dependencies are executed first (Topological Sort)</li><li><strong>Compiler Dependency Analysis:</strong> Source files/modules with dependencies; compilation order determined by topological sort</li><li><strong>Version Control (Git):</strong> Commit history forms a DAG</li></ul></div>
+    </div>
+
+    <div class="exam-q" onclick="toggleExam(this)">
+      <div class="exam-q-head"><div class="exam-q-text">29. Define the following graph types: Null Graph, Complete Graph, Bipartite Graph, and Weighted Graph.</div><div class="exam-toggle">+</div></div>
+      <div class="exam-answer"><div class="ans-label">Model Answer</div>
+        <ul>
+          <li><strong>Null Graph:</strong> A graph with vertices but no edges. Only isolated vertices exist.</li>
+          <li><strong>Complete Graph (Kₙ):</strong> Every vertex is directly connected to every other vertex. A complete graph with n vertices has n(n−1)/2 edges.</li>
+          <li><strong>Bipartite Graph:</strong> Vertices split into two disjoint sets U and V; every edge connects a vertex in U to one in V. No edges within the same set.</li>
+          <li><strong>Weighted Graph:</strong> Each edge has a numerical weight (e.g., distance, cost). Used in shortest-path algorithms like Dijkstra's.</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+
+  <!-- SECTION 7 — MIXED/APPLICATION -->
+  <div class="exam-section">
+    <div class="exam-section-title">🧠 Section 7: Applied & Mixed Questions</div>
+
+    <div class="exam-q" onclick="toggleExam(this)">
+      <div class="exam-q-head"><div class="exam-q-text">30. Why is Quick Sort generally faster in practice than Merge Sort even though both are O(n log n) on average?</div><div class="exam-toggle">+</div></div>
+      <div class="exam-answer"><div class="ans-label">Model Answer</div><p>Quick Sort is often faster in practice due to:</p><ul><li><strong>Better cache performance:</strong> In-place partitioning accesses contiguous memory, improving CPU cache hit rates</li><li><strong>Lower constant factors:</strong> Fewer operations per comparison compared to Merge Sort's overhead of merging separate arrays</li><li><strong>No extra space:</strong> Merge Sort requires O(n) additional memory for merging; Quick Sort uses only O(log n) stack space</li></ul><p>However, Quick Sort's O(n²) worst case on sorted/reverse-sorted input makes it unsuitable without randomised pivot selection.</p></div>
+    </div>
+
+    <div class="exam-q" onclick="toggleExam(this)">
+      <div class="exam-q-head"><div class="exam-q-text">31. A binary tree has 15 nodes. What is its minimum possible height? What type of tree achieves this minimum?</div><div class="exam-toggle">+</div></div>
+      <div class="exam-answer"><div class="ans-label">Model Answer</div><p>Minimum height formula: h = ⌊log₂(n)⌋ = ⌊log₂(15)⌋ = ⌊3.9⌋ = <strong>3</strong></p><p>A tree with 15 nodes achieves minimum height of 3 when it is a <strong>Perfect Binary Tree</strong> — all internal nodes have exactly 2 children and all leaf nodes are at the same level. Formula: n = 2^(h+1) − 1 = 2⁴ − 1 = 15 ✓</p></div>
+    </div>
+
+    <div class="exam-q" onclick="toggleExam(this)">
+      <div class="exam-q-head"><div class="exam-q-text">32. Explain how a Stack is used in implementing Depth-First Search (DFS) on a graph. Write the algorithm.</div><div class="exam-toggle">+</div></div>
+      <div class="exam-answer"><div class="ans-label">Model Answer</div>
+        <p>DFS uses a <strong>Stack</strong> to track the path being explored and to enable backtracking when a dead end is reached.</p>
+        <p><strong>DFS Algorithm (iterative):</strong></p>
+        <ul>
+          <li>Push start vertex onto stack; mark as visited</li>
+          <li>While stack is not empty:</li>
+          <li>&nbsp;&nbsp;Pop vertex v from stack; process v</li>
+          <li>&nbsp;&nbsp;For each unvisited neighbour u of v:</li>
+          <li>&nbsp;&nbsp;&nbsp;&nbsp;Mark u as visited; push u onto stack</li>
+        </ul>
+        <p>Time: O(V + E) where V = vertices, E = edges.</p>
+      </div>
+    </div>
+
+    <div class="exam-q" onclick="toggleExam(this)">
+      <div class="exam-q-head"><div class="exam-q-text">33. What is the advantage of using Heap Sort over Selection Sort? Both are O(n²) or O(n log n)?</div><div class="exam-toggle">+</div></div>
+      <div class="exam-answer"><div class="ans-label">Model Answer</div><p><strong>Selection Sort is O(n²)</strong> because it finds the minimum element by scanning the remaining unsorted portion linearly each time.</p><p><strong>Heap Sort is O(n log n)</strong> because it uses a <strong>max-heap</strong> (a complete binary tree property) to efficiently find and place the maximum element. Building the heap is O(n), and each extraction is O(log n), for a total of O(n log n).</p><p>Heap Sort is essentially an optimised Selection Sort — instead of scanning linearly, it uses the heap structure to find the maximum in O(log n) time. Both are in-place and not stable.</p></div>
+    </div>
+
+    <div class="exam-q" onclick="toggleExam(this)">
+      <div class="exam-q-head"><div class="exam-q-text">34. Describe two scenarios where a linked list would be a better choice than an array.</div><div class="exam-toggle">+</div></div>
+      <div class="exam-answer"><div class="ans-label">Model Answer</div>
+        <ul>
+          <li><strong>Frequent insertions/deletions:</strong> When the application frequently inserts or deletes elements in the middle of the collection, a linked list is superior because it requires only pointer updates (O(1) at known position), whereas an array requires shifting all subsequent elements (O(n)).</li>
+          <li><strong>Unknown or variable data size:</strong> When the number of elements is unknown at compile time or changes drastically, a linked list's dynamic memory allocation avoids both memory wastage (over-allocated arrays) and overflow (under-allocated arrays).</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="exam-q" onclick="toggleExam(this)">
+      <div class="exam-q-head"><div class="exam-q-text">35. Write the C struct definition for a doubly linked list node. Explain how it differs from a singly linked list node.</div><div class="exam-toggle">+</div></div>
+      <div class="exam-answer"><div class="ans-label">Model Answer</div>
+        <p><strong>Singly Linked List Node:</strong></p>
+        <p>Contains <code>data</code> and one pointer: <code>*next</code></p>
+        <p><strong>Doubly Linked List Node:</strong></p>
+        <p>Contains <code>data</code> and <strong>two pointers</strong>: <code>*prev</code> (to previous node) and <code>*next</code> (to next node)</p>
+        <p><strong>Key differences:</strong></p>
+        <ul>
+          <li>Doubly linked lists allow traversal in <strong>both directions</strong></li>
+          <li>Deletion is easier as you can access the previous node directly</li>
+          <li>Uses more memory (one extra pointer per node)</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="exam-q" onclick="toggleExam(this)">
+      <div class="exam-q-head"><div class="exam-q-text">36. What is the difference between a BST and an AVL tree? When would using an AVL tree be preferred?</div><div class="exam-toggle">+</div></div>
+      <div class="exam-answer"><div class="ans-label">Model Answer</div>
+        <ul>
+          <li><strong>BST:</strong> Maintains left < root < right property. Average O(log n) operations but degrades to O(n) when the tree becomes skewed (e.g., inserting sorted data).</li>
+          <li><strong>AVL Tree:</strong> Self-balancing BST. Maintains balance factor ∈ {−1, 0, +1} using rotations after each insertion/deletion. Guarantees O(log n) for all operations.</li>
+          <li><strong>Prefer AVL when:</strong> Data is inserted in sorted or near-sorted order, or when search performance must be consistently O(log n) regardless of input order.</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="exam-q" onclick="toggleExam(this)">
+      <div class="exam-q-head"><div class="exam-q-text">37. Explain why the worst-case time complexity of Quick Sort is O(n²) and state two strategies to avoid it.</div><div class="exam-toggle">+</div></div>
+      <div class="exam-answer"><div class="ans-label">Model Answer</div><p>Quick Sort's worst case occurs when the chosen pivot is always the minimum or maximum element — for example, choosing the first element as pivot on an already-sorted array. Each partition splits the array into sizes 0 and n−1 (or 1 and n−2), requiring n recursive calls, giving T(n) = T(n−1) + O(n) → <strong>O(n²)</strong>.</p><p><strong>Strategies to avoid O(n²):</strong></p><ul><li><strong>Randomised pivot:</strong> Choose a random element as pivot. Makes worst-case statistically unlikely.</li><li><strong>Median-of-three pivot:</strong> Choose the median of the first, middle, and last elements as pivot.</li><li><strong>Introspective Sort (Introsort):</strong> Switches to Heap Sort when recursion depth exceeds log n (used by C++ STL std::sort).</li></ul></div>
+    </div>
+  </div>
+
+  <!-- SECTION 8 — SHORT ANSWER -->
+  <div class="exam-section">
+    <div class="exam-section-title">✏️ Section 8: Short Answer & Definitions</div>
+
+    <div class="exam-q" onclick="toggleExam(this)">
+      <div class="exam-q-head"><div class="exam-q-text">38. What is a Priority Queue? How does it differ from a regular Queue?</div><div class="exam-toggle">+</div></div>
+      <div class="exam-answer"><div class="ans-label">Model Answer</div><p>A <strong>Priority Queue</strong> is an ADT where each element has a priority value. Elements are removed based on <strong>priority</strong>, not arrival order. Higher-priority elements are dequeued first (or lowest — depending on implementation).</p><p><strong>Difference:</strong> Regular queue is strictly FIFO. Priority queue serves elements by importance. Example: Hospital emergency triage — critical patients treated before minor cases regardless of arrival time. Implemented using a Heap for O(log n) operations.</p></div>
+    </div>
+
+    <div class="exam-q" onclick="toggleExam(this)">
+      <div class="exam-q-head"><div class="exam-q-text">39. Differentiate between depth and height of a node in a tree. For a tree of height H, what is the maximum number of nodes?</div><div class="exam-toggle">+</div></div>
+      <div class="exam-answer"><div class="ans-label">Model Answer</div><ul><li><strong>Depth (Level):</strong> Distance from root to the node (root has depth 0). Measures how far <em>down</em> the node is.</li><li><strong>Height:</strong> Longest path from the node to any leaf below it. Root height = height of tree. Leaf node height = 0.</li></ul><p><strong>Maximum nodes in a binary tree of height H:</strong> 2^(H+1) − 1</p><p>Example: H=3 → max nodes = 2⁴ − 1 = <strong>15</strong></p></div>
+    </div>
+
+    <div class="exam-q" onclick="toggleExam(this)">
+      <div class="exam-q-head"><div class="exam-q-text">40. What is the time complexity of: (a) inserting into a sorted array, (b) searching in a hash table, (c) deleting from a BST, (d) BFS traversal of a graph?</div><div class="exam-toggle">+</div></div>
+      <div class="exam-answer"><div class="ans-label">Model Answer</div>
+        <ul>
+          <li><strong>(a) Insert into sorted array:</strong> O(n) — must find position (O(log n) binary search) then shift elements (O(n))</li>
+          <li><strong>(b) Search in hash table:</strong> O(1) average case; O(n) worst case (all elements collide)</li>
+          <li><strong>(c) Delete from BST:</strong> O(log n) average; O(n) worst (degenerate/skewed tree)</li>
+          <li><strong>(d) BFS graph traversal:</strong> O(V + E) where V = number of vertices, E = number of edges</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="exam-q" onclick="toggleExam(this)">
+      <div class="exam-q-head"><div class="exam-q-text">41. Explain the concept of "stack overflow" and "queue underflow" in the context of data structure operations.</div><div class="exam-toggle">+</div></div>
+      <div class="exam-answer"><div class="ans-label">Model Answer</div>
+        <ul>
+          <li><strong>Stack Overflow:</strong> Occurs when a push() operation is attempted on a <em>full</em> stack (top == MAX − 1). No more space is available to add new elements. In recursion, excessive recursive calls exhaust the call stack, causing a stack overflow error.</li>
+          <li><strong>Queue Underflow:</strong> Occurs when a dequeue() operation is attempted on an <em>empty</em> queue (front == −1 or front > rear). There are no elements to remove. Similarly, stack underflow occurs when pop() is called on an empty stack.</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="exam-q" onclick="toggleExam(this)">
+      <div class="exam-q-head"><div class="exam-q-text">42. What is a spanning tree? What is a minimum spanning tree (MST)?</div><div class="exam-toggle">+</div></div>
+      <div class="exam-answer"><div class="ans-label">Model Answer</div><p>A <strong>Spanning Tree</strong> of a connected undirected graph is a subgraph that includes all vertices and is a tree (connected, no cycles). A graph with V vertices has a spanning tree with exactly V−1 edges.</p><p>A <strong>Minimum Spanning Tree (MST)</strong> is a spanning tree where the sum of edge weights is minimised. Used in network design (e.g., laying cables with minimum total length).</p><p>Algorithms to find MST: <strong>Kruskal's</strong> (sort edges by weight, add if no cycle) and <strong>Prim's</strong> (grow tree from a starting vertex).</p></div>
+    </div>
+
+    <div class="exam-q" onclick="toggleExam(this)">
+      <div class="exam-q-head"><div class="exam-q-text">43. What is a circular linked list? Give one advantage and one disadvantage compared to a singly linked list.</div><div class="exam-toggle">+</div></div>
+      <div class="exam-answer"><div class="ans-label">Model Answer</div><p>A <strong>Circular Linked List</strong> is a linked list where the last node's pointer points back to the first node instead of NULL, forming a circle.</p><ul><li><strong>Advantage:</strong> Allows continuous traversal of the list without needing to restart; useful for applications like round-robin scheduling.</li><li><strong>Disadvantage:</strong> Risk of infinite loop if not handled carefully — traversal requires a special condition to detect when we've returned to the starting node.</li></ul></div>
+    </div>
+
+    <div class="exam-q" onclick="toggleExam(this)">
+      <div class="exam-q-head"><div class="exam-q-text">44. Arrange the following time complexities from most efficient to least efficient: O(n log n), O(1), O(n²), O(log n), O(n), O(2ⁿ).</div><div class="exam-toggle">+</div></div>
+      <div class="exam-answer"><div class="ans-label">Model Answer</div><p><strong>Most → Least Efficient:</strong></p><p>O(1) → O(log n) → O(n) → O(n log n) → O(n²) → O(2ⁿ)</p><ul><li>O(1): Constant — e.g., array index access</li><li>O(log n): Logarithmic — e.g., binary search</li><li>O(n): Linear — e.g., linear search</li><li>O(n log n): Log-linear — e.g., merge sort</li><li>O(n²): Quadratic — e.g., bubble sort</li><li>O(2ⁿ): Exponential — e.g., recursive Fibonacci, subset enumeration</li></ul></div>
+    </div>
+
+    <div class="exam-q" onclick="toggleExam(this)">
+      <div class="exam-q-head"><div class="exam-q-text">45. Explain why B-Trees are preferred over BSTs for database indexing on disk.</div><div class="exam-toggle">+</div></div>
+      <div class="exam-answer"><div class="ans-label">Model Answer</div><p>B-Trees are preferred for database indexing because:</p><ul><li><strong>Reduced disk I/O:</strong> B-Trees store many keys per node (high branching factor), so the tree height is very small even for millions of records. Fewer levels = fewer disk reads per search.</li><li><strong>All data at same level:</strong> All leaf nodes are at the same depth, guaranteeing consistent O(log n) performance for all records.</li><li><strong>Large node size matches disk block size:</strong> B-Tree nodes are designed to fit in one disk block, making each disk read maximally efficient.</li></ul><p>In contrast, a BST can become very tall (O(n) height in worst case), requiring many disk accesses for a single search.</p></div>
+    </div>
+  </div>
+
+  <!-- SECTION 9 — CODE ANALYSIS -->
+  <div class="exam-section">
+    <div class="exam-section-title">💻 Section 9: Code Analysis Questions</div>
+
+    <div class="exam-q" onclick="toggleExam(this)">
+      <div class="exam-q-head"><div class="exam-q-text">46. What is the output of the following code? What data structure behaviour does this demonstrate?<br><br>int stack[5]; int top=-1;<br>stack[++top]=10; stack[++top]=20; stack[++top]=30;<br>printf("%d ", stack[top--]); printf("%d ", stack[top--]); printf("%d\n", stack[top--]);</div><div class="exam-toggle">+</div></div>
+      <div class="exam-answer"><div class="ans-label">Model Answer</div><p><strong>Output: 30 20 10</strong></p><p>This demonstrates the <strong>LIFO (Last-In, First-Out)</strong> behaviour of a Stack. Elements are pushed in order 10, 20, 30. When popped, they come out in reverse order: 30, then 20, then 10. The <code>top</code> pointer starts at −1 (empty) and is incremented on push, decremented on pop.</p></div>
+    </div>
+
+    <div class="exam-q" onclick="toggleExam(this)">
+      <div class="exam-q-head"><div class="exam-q-text">47. Identify the sorting algorithm from this code fragment and state its time complexity:<br><br>for(i=0;i&lt;n-1;i++) { min=i; for(j=i+1;j&lt;n;j++) if(arr[j]&lt;arr[min]) min=j; swap(arr[i],arr[min]); }</div><div class="exam-toggle">+</div></div>
+      <div class="exam-answer"><div class="ans-label">Model Answer</div><p>This is <strong>Selection Sort</strong>. The outer loop selects each position i; the inner loop finds the minimum element in the remaining unsorted portion (i+1 to n−1); then swaps it into position i.</p><p><strong>Time Complexity:</strong> O(n²) for best, average, and worst cases — no early termination possible.</p><p><strong>Space Complexity:</strong> O(1) — in-place sort.</p><p><strong>Stable?</strong> No — swapping non-adjacent elements can change relative order of equal elements.</p></div>
+    </div>
+
+    <div class="exam-q" onclick="toggleExam(this)">
+      <div class="exam-q-head"><div class="exam-q-text">48. What does the following recursive function compute? What is its time complexity?<br><br>int mystery(int arr[], int n) {<br>&nbsp;&nbsp;if (n==1) return arr[0];<br>&nbsp;&nbsp;int sub = mystery(arr, n-1);<br>&nbsp;&nbsp;return (arr[n-1] > sub) ? arr[n-1] : sub;<br>}</div><div class="exam-toggle">+</div></div>
+      <div class="exam-answer"><div class="ans-label">Model Answer</div><p>This function computes the <strong>maximum element</strong> in an array using recursion. It compares each element with the maximum of all elements before it.</p><p><strong>Base case:</strong> array of size 1 — return the only element.</p><p><strong>Recursive case:</strong> find the max of the first n−1 elements, compare with the nth element, return whichever is larger.</p><p><strong>Time Complexity:</strong> O(n) — makes n−1 recursive calls, one comparison each.</p><p><strong>Space Complexity:</strong> O(n) — recursion call stack depth of n.</p></div>
+    </div>
+
+    <div class="exam-q" onclick="toggleExam(this)">
+      <div class="exam-q-head"><div class="exam-q-text">49. Analyse this binary search implementation: what is the bug and how do you fix it?<br><br>int mid = (low + high) / 2;</div><div class="exam-toggle">+</div></div>
+      <div class="exam-answer"><div class="ans-label">Model Answer</div><p><strong>Bug:</strong> Integer overflow. If <code>low</code> and <code>high</code> are both close to the maximum integer value (e.g., INT_MAX ≈ 2.1 billion), then <code>low + high</code> will overflow the 32-bit integer range, producing a negative number.</p><p><strong>Fix:</strong> <code>int mid = low + (high - low) / 2;</code></p><p>This is mathematically equivalent but avoids overflow by first computing the difference (which is always ≤ INT_MAX if the array size is valid), then adding half of it to low. This is a classic defensive programming technique tested in both exams and technical interviews.</p></div>
+    </div>
+
+    <div class="exam-q" onclick="toggleExam(this)">
+      <div class="exam-q-head"><div class="exam-q-text">50. Given a queue implemented as array with front=2, rear=6, MAX=10, after performing 3 dequeue operations and 2 enqueue operations, what are the new values of front and rear?</div><div class="exam-toggle">+</div></div>
+      <div class="exam-answer"><div class="ans-label">Model Answer</div>
+        <p>Initial state: front=2, rear=6</p>
+        <p><strong>3 Dequeue operations</strong> (front increments each time):</p>
+        <ul><li>Dequeue 1: front = 3</li><li>Dequeue 2: front = 4</li><li>Dequeue 3: front = 5</li></ul>
+        <p><strong>2 Enqueue operations</strong> (rear increments each time):</p>
+        <ul><li>Enqueue 1: rear = 7</li><li>Enqueue 2: rear = 8</li></ul>
+        <p><strong>Final state: front = 5, rear = 8</strong></p>
+        <p>Note: With a simple linear queue, once front > 0, those positions cannot be reused without converting to a circular queue.</p>
+      </div>
+    </div>
+  </div>
+
+  <div style="text-align:center;padding:40px;color:var(--text3);font-size:14px;border-top:1px solid var(--border);margin-top:20px">
+    <div style="font-family:'Syne',sans-serif;font-size:20px;font-weight:800;color:var(--text);margin-bottom:8px">🎓 End of BSD 211 Exam Preparation</div>
+    <p>50 questions across all 10 topics. Review each answer carefully and practise writing them under timed conditions.</p>
+    <p style="margin-top:8px;color:var(--accent3)">Good luck on your examination!</p>
+  </div>
+</div>
+
+  </div><!-- /content-area -->
+</main>
+</div><!-- /app -->
+
+<script>
+// ─── DATA ───
+const topics = [
+  {id:'t1', num:'01', title:'Intro to Data Structures & Algorithms', desc:'Foundations: what is data, algorithms, complexity, and data structure categories.', time:'5 min', qs:4},
+  {id:'t2', num:'02', title:'Arrays', desc:'Contiguous memory storage, indexing, address calculation, and complexity.', time:'6 min', qs:4},
+  {id:'t3', num:'03', title:'Lists & Linked Lists', desc:'Dynamic ordered storage, linked list types, and operation complexity.', time:'5 min', qs:4},
+  {id:'t4', num:'04', title:'Stack Data Structure', desc:'LIFO principle, push/pop operations, and stack applications in computing.', time:'7 min', qs:4},
+  {id:'t5', num:'05', title:'Tree Data Structure', desc:'Hierarchical structures: binary trees, BST, AVL trees, traversals, B-trees.', time:'9 min', qs:5},
+  {id:'t6', num:'06', title:'Queue Data Structure', desc:'FIFO principle, queue types, and applications in OS scheduling.', time:'6 min', qs:4},
+  {id:'t7', num:'07', title:'Queue Implementation (C++ STL)', desc:'Practical queue implementation using C++ Standard Template Library.', time:'6 min', qs:3},
+  {id:'t8', num:'08', title:'Sorting Algorithms', desc:'Comparison of all major sorting algorithms: complexity, stability, use cases.', time:'9 min', qs:5},
+  {id:'t9', num:'09', title:'Searching Algorithms', desc:'Linear, binary, interpolation, and other search methods compared.', time:'7 min', qs:4},
+  {id:'t10', num:'10', title:'Graph Data Structure', desc:'Vertices, edges, graph types, representations (matrix/list), BFS and DFS.', time:'7 min', qs:4}
+];
+
+// ─── QUIZ DATA ───
+const quizzes = {
+  t1: {
+    title:'Topic 1 Quiz: Intro to DS & Algorithms',
+    tag:'Topic 01',
+    questions:[
+      {q:'Which of the following best describes a Data Structure?', opts:['A programming language for solving problems','A method of organising and storing data for efficient access and modification','A specific type of algorithm','A type of database system'], ans:1, exp:'A Data Structure is a method of organising, storing, and managing data so it can be accessed and modified efficiently.'},
+      {q:'What is Big O notation used for?', opts:['Counting the number of lines in code','Measuring the worst-case time or space complexity of an algorithm','Defining the syntax of a programming language','Calculating memory addresses'], ans:1, exp:'Big O notation describes the upper bound (worst-case) growth rate of an algorithm\'s time or space requirements as a function of input size.'},
+      {q:'Which data structure is a non-linear data structure?', opts:['Array','Queue','Stack','Tree'], ans:3, exp:'Trees (and Graphs) are non-linear — elements are arranged in hierarchical or networked fashion, not sequentially.'},
+      {q:'What is the time complexity of accessing an element in an array by index?', opts:['O(n)','O(log n)','O(1)','O(n²)'], ans:2, exp:'Array elements are stored at contiguous memory locations, so any element can be accessed directly using the base address + offset formula in O(1) constant time.'}
+    ]
+  },
+  t2: {
+    title:'Topic 2 Quiz: Arrays',
+    tag:'Topic 02',
+    questions:[
+      {q:'An array has base address 2000 and each element takes 2 bytes. What is the address of element at index 5 (0-based)?', opts:['2005','2010','2020','2025'], ans:1, exp:'Address = Base + Size × index = 2000 + 2 × 5 = 2010.'},
+      {q:'What is the time complexity of inserting an element at the beginning of an array of size n?', opts:['O(1)','O(log n)','O(n)','O(n²)'], ans:2, exp:'Inserting at the beginning requires shifting all n existing elements one position to the right, which takes O(n) time.'},
+      {q:'Which of the following is NOT a property of arrays?', opts:['Elements are of the same data type','Elements are stored at contiguous memory locations','Size can grow dynamically at runtime','Elements can be accessed randomly by index'], ans:2, exp:'Traditional arrays (C/Java) have a fixed size declared at compile time. Dynamic resizing is a feature of higher-level structures like ArrayList, not basic arrays.'},
+      {q:'Binary search on a sorted array of n elements has which time complexity?', opts:['O(n)','O(n²)','O(log n)','O(1)'], ans:2, exp:'Binary search divides the search space in half each step: after k steps, only n/2ᵏ elements remain. This gives O(log₂ n) complexity.'}
+    ]
+  },
+  t3: {
+    title:'Topic 3 Quiz: Lists & Linked Lists',
+    tag:'Topic 03',
+    questions:[
+      {q:'In a singly linked list, each node contains:', opts:['Only data','Only a pointer to the next node','Data and a pointer to the next node','Data and pointers to both next and previous nodes'], ans:2, exp:'A singly linked list node has two fields: data (the stored value) and a pointer (*next) pointing to the next node in the sequence.'},
+      {q:'What is the time complexity of accessing the kth element in a singly linked list?', opts:['O(1)','O(log k)','O(k)','O(n²)'], ans:2, exp:'Unlike arrays, linked list nodes are not contiguous. To reach the kth node, you must traverse from the head through k−1 nodes one by one — O(k) = O(n) in the worst case.'},
+      {q:'Which linked list type allows traversal in both forward and backward directions?', opts:['Singly Linked List','Circular Linked List','Doubly Linked List','None of the above'], ans:2, exp:'A Doubly Linked List has both a *next and *prev pointer at each node, enabling bidirectional traversal.'},
+      {q:'In a circular linked list, the last node\'s next pointer points to:', opts:['NULL','The second node','The first node (head)','Itself'], ans:2, exp:'In a circular linked list, the last node\'s next pointer wraps around to point to the first (head) node, forming a continuous circle.'}
+    ]
+  },
+  t4: {
+    title:'Topic 4 Quiz: Stacks',
+    tag:'Topic 04',
+    questions:[
+      {q:'A stack follows which principle?', opts:['FIFO — First In First Out','LIFO — Last In First Out','Random access','FILO and FIFO are the same'], ans:1, exp:'A Stack follows LIFO (Last-In, First-Out) — the most recently pushed element is the first to be popped.'},
+      {q:'When a pop() operation is performed on an empty stack, the condition is called:', opts:['Stack Overflow','Null Pointer Exception','Stack Underflow','Stack Full'], ans:2, exp:'Stack Underflow occurs when pop() is called on an empty stack (top == −1). Stack Overflow occurs when push() is called on a full stack.'},
+      {q:'Which application does NOT primarily use a stack?', opts:['Function call management','Infix to postfix conversion','CPU round-robin scheduling','Undo/Redo operations in editors'], ans:2, exp:'CPU round-robin scheduling uses a Queue (FIFO), not a stack. Stacks are used for function calls, expression conversion, and undo operations.'},
+      {q:'In an array-based stack of size MAX, what is the initial value of top?', opts:['0','1','-1','MAX-1'], ans:2, exp:'top = −1 indicates an empty stack. When the first element is pushed, top becomes 0 (index of the first element).'}
+    ]
+  },
+  t5: {
+    title:'Topic 5 Quiz: Trees',
+    tag:'Topic 05',
+    questions:[
+      {q:'In a Binary Search Tree, where are all values smaller than the root stored?', opts:['Right subtree','Left subtree','At the same level as the root','In a separate structure'], ans:1, exp:'BST property: all values in the left subtree < root < all values in the right subtree.'},
+      {q:'Which tree traversal visits nodes in Left-Root-Right order?', opts:['Preorder','Inorder','Postorder','Level-order'], ans:1, exp:'Inorder traversal (Left-Root-Right) visits nodes in sorted ascending order when applied to a BST.'},
+      {q:'What is the acceptable range of Balance Factor values in an AVL tree?', opts:['0 to 2','−2 to 2','-1 to 1','0 to 1'], ans:2, exp:'AVL tree nodes must maintain Balance Factor ∈ {−1, 0, +1}. Any node with |BF| > 1 triggers a rotation.'},
+      {q:'A tree with 7 nodes has how many edges?', opts:['7','8','6','5'], ans:2, exp:'A tree with n nodes always has exactly n − 1 = 7 − 1 = 6 edges.'},
+      {q:'Which type of binary tree has all internal nodes with exactly 2 children and all leaf nodes at the same level?', opts:['Complete Binary Tree','Full Binary Tree','Perfect Binary Tree','Balanced Binary Tree'], ans:2, exp:'A Perfect Binary Tree: every internal node has exactly 2 children AND all leaf nodes are at the same level. It is both full and complete.'}
+    ]
+  },
+  t6: {
+    title:'Topic 6 Quiz: Queue',
+    tag:'Topic 06',
+    questions:[
+      {q:'A Queue follows which principle?', opts:['LIFO — Last In First Out','FIFO — First In First Out','Random Access','Priority-based'], ans:1, exp:'Queue follows FIFO (First-In, First-Out) — like a line at a bank or ticket counter.'},
+      {q:'What condition causes Queue Overflow?', opts:['Dequeue from an empty queue','Enqueue to a full queue','Peek at front of empty queue','None of the above'], ans:1, exp:'Queue Overflow occurs when enqueue() is attempted on a full queue (rear == MAX − 1). The opposite, underflow, occurs on dequeue() of an empty queue.'},
+      {q:'Which queue type uses modular arithmetic (rear = (rear+1) % MAX) to reuse empty positions?', opts:['Priority Queue','Simple Linear Queue','Circular Queue','Double-ended Queue (Deque)'], ans:2, exp:'Circular Queue solves the wasted-space problem of linear queues by wrapping the rear pointer back to 0 when it reaches the end of the array.'},
+      {q:'Which algorithm uses a Queue as its primary auxiliary data structure?', opts:['DFS (Depth-First Search)','Binary Search','BFS (Breadth-First Search)','Quick Sort'], ans:2, exp:'BFS (Breadth-First Search) uses a Queue to visit all neighbours of a vertex before moving to the next level — guaranteeing shortest-path finding in unweighted graphs.'}
+    ]
+  },
+  t7: {
+    title:'Topic 7 Quiz: Queue Implementation',
+    tag:'Topic 07',
+    questions:[
+      {q:'In C++ STL, which header file is required to use std::queue?', opts:['<stack>','<list>','<queue>','<deque>'], ans:2, exp:'#include <queue> provides the std::queue class template in C++.'},
+      {q:'In C++ STL queue, which method accesses the front element without removing it?', opts:['pop()','push()','front()','back()'], ans:2, exp:'front() returns a reference to the first element without removing it. pop() removes the front element but does NOT return it.'},
+      {q:'What happens if you call q.pop() on an empty std::queue in C++?', opts:['Returns 0','Throws an exception automatically','Causes undefined behaviour','Returns -1'], ans:2, exp:'Calling pop() on an empty queue is undefined behaviour in C++. Always check q.empty() before calling pop() or front().'}
+    ]
+  },
+  t8: {
+    title:'Topic 8 Quiz: Sorting',
+    tag:'Topic 08',
+    questions:[
+      {q:'Which sorting algorithm has O(n log n) time complexity in ALL cases (best, average, worst)?', opts:['Quick Sort','Bubble Sort','Merge Sort','Selection Sort'], ans:2, exp:'Merge Sort guarantees O(n log n) in all cases using the divide-and-conquer strategy. Quick Sort can degrade to O(n²) in the worst case.'},
+      {q:'Which of the following sorting algorithms is NOT stable?', opts:['Bubble Sort','Merge Sort','Insertion Sort','Selection Sort'], ans:3, exp:'Selection Sort is not stable — it can swap non-adjacent elements, changing the relative order of equal keys. Bubble, Insertion, and Merge Sort are all stable.'},
+      {q:'What is the space complexity of Merge Sort?', opts:['O(1)','O(log n)','O(n)','O(n²)'], ans:2, exp:'Merge Sort requires O(n) extra space for the temporary arrays used during the merge step.'},
+      {q:'Bubble Sort is adaptive. What does this mean?', opts:['It can sort in both ascending and descending order','Its best case is O(n) when the array is already sorted','It adapts to different data types','It uses memory adaptively'], ans:1, exp:'Bubble Sort is adaptive — with a simple optimisation (flag to detect no swaps), it detects an already-sorted array and terminates in O(n) time, making best case O(n).'},
+      {q:'Which sorting algorithm is the basis for Heap Sort?', opts:['Bubble Sort','Insertion Sort','Selection Sort','Merge Sort'], ans:2, exp:'Heap Sort is fundamentally an optimised Selection Sort. Instead of scanning linearly for the minimum/maximum, it uses a Heap to efficiently extract the maximum in O(log n) time.'}
+    ]
+  },
+  t9: {
+    title:'Topic 9 Quiz: Searching',
+    tag:'Topic 09',
+    questions:[
+      {q:'Binary Search requires the array to be:', opts:['Filled with integers only','Sorted','Of even length','Stored in a linked list'], ans:1, exp:'Binary Search only works on sorted arrays. It divides the search space by comparing with the middle element — this logic relies on elements being in sorted order.'},
+      {q:'What is the worst-case time complexity of Linear Search on an array of n elements?', opts:['O(1)','O(log n)','O(n)','O(n²)'], ans:2, exp:'In the worst case, the target element is at the last index or absent — requiring n comparisons. Time complexity = O(n).'},
+      {q:'Interpolation Search achieves O(log log n) average case under what condition?', opts:['When the array is very large','When the data is uniformly distributed','When the array has no duplicates','When the array is sorted in descending order'], ans:1, exp:'Interpolation Search achieves O(log log n) when data is uniformly distributed — it can estimate the likely position of the target based on value, similar to how you\'d search a phone book.'},
+      {q:'How many comparisons does Binary Search need in the worst case for an array of 1024 elements?', opts:['512','1024','10','32'], ans:2, exp:'Binary Search worst case = ⌈log₂(n)⌉ = ⌈log₂(1024)⌉ = ⌈10⌉ = 10 comparisons.'}
+    ]
+  },
+  t10: {
+    title:'Topic 10 Quiz: Graphs',
+    tag:'Topic 10',
+    questions:[
+      {q:'A graph G = (V, E) with 6 vertices and 10 edges is best represented by:', opts:['Adjacency List since it uses O(V+E) space','Adjacency Matrix since edge lookup is O(1)','Linked List','Stack'], ans:1, exp:'With 6 vertices, the adjacency matrix is 6×6=36 cells. With 10 edges (dense for 6 vertices), the matrix is reasonably compact. However, for dense graphs O(1) lookup makes matrix preferred. Both are acceptable answers — key is justification.'},
+      {q:'Which traversal algorithm uses a Queue and finds the shortest path in an unweighted graph?', opts:['Depth-First Search (DFS)','Breadth-First Search (BFS)','Binary Search','Dijkstra\'s Algorithm'], ans:1, exp:'BFS uses a Queue to explore level by level. Because it explores all vertices at distance k before distance k+1, it finds shortest paths (in terms of edge count) in unweighted graphs.'},
+      {q:'A Directed Acyclic Graph (DAG) can be used to model:', opts:['Social network friendships','Circular dependencies in programs','Task scheduling with prerequisites','Two-way road networks'], ans:2, exp:'DAGs model dependency relationships — tasks with prerequisites, build systems, course prerequisites. The acyclic (no cycle) property ensures there is always a valid execution order (topological sort).'},
+      {q:'What is the space complexity of an adjacency list for a graph with V vertices and E edges?', opts:['O(V²)','O(V × E)','O(V + E)','O(E²)'], ans:2, exp:'Adjacency List: each vertex has a list of its neighbours. Total space = number of vertices + total degree = O(V + 2E) = O(V + E). Much better than adjacency matrix\'s O(V²) for sparse graphs.'}
+    ]
+  }
+};
+
+// ─── STATE ───
+let currentScreen = 'home';
+let completedTopics = JSON.parse(localStorage.getItem('bsd211_completed') || '[]');
+let currentQuiz = null;
+let currentQuestion = 0;
+let userAnswers = [];
+let answered = [];
+
+// ─── INIT ───
+document.addEventListener('DOMContentLoaded', () => {
+  buildGrid();
+  updateProgress();
+});
+
+function buildGrid() {
+  const grid = document.getElementById('topic-grid');
+  grid.innerHTML = topics.map(t => `
+    <div class="topic-card ${completedTopics.includes(t.id)?'done':''}" onclick="navigate('${t.id}')">
+      <div class="tc-num">Topic ${t.num}</div>
+      <div class="tc-title">${t.title}</div>
+      <div class="tc-desc">${t.desc}</div>
+      <div class="tc-meta">
+        <span class="tc-tag">⏱ ${t.time}</span>
+        <span class="tc-tag">${t.qs} questions</span>
+        ${completedTopics.includes(t.id)?'<span class="tc-tag done-tag">✓ Completed</span>':''}
+      </div>
+    </div>
+  `).join('');
+}
+
+function updateProgress() {
+  const done = completedTopics.length;
+  const total = 10;
+  const pct = Math.round((done / total) * 100);
+  document.getElementById('overall-prog').style.width = pct + '%';
+  document.getElementById('prog-done').textContent = `${done} of ${total} lessons`;
+  document.getElementById('prog-pct').textContent = pct + '%';
+  // Update nav dots
+  topics.forEach(t => {
+    const item = document.getElementById('nav-' + t.id);
+    if (item) {
+      if (completedTopics.includes(t.id)) {
+        item.classList.add('completed');
+        item.querySelector('.nav-dot').style.background = 'var(--correct)';
+      }
+    }
+  });
+}
+
+function navigate(target) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+
+  const screenId = 'screen-' + target;
+  const screen = document.getElementById(screenId);
+  if (screen) screen.classList.add('active');
+
+  const navItem = document.getElementById('nav-' + target);
+  if (navItem) navItem.classList.add('active');
+
+  currentScreen = target;
+  window.scrollTo({top:0, behavior:'smooth'});
+
+  if (target === 'home') buildGrid();
+
+  // Close sidebar on mobile
+  document.getElementById('sidebar').classList.remove('open');
+  document.getElementById('overlay').classList.remove('show');
+}
+
+function toggleSidebar() {
+  document.getElementById('sidebar').classList.toggle('open');
+  document.getElementById('overlay').classList.toggle('show');
+}
+
+// ─── QUIZ ENGINE ───
+function startQuiz(topicId) {
+  currentQuiz = quizzes[topicId];
+  currentQuiz.topicId = topicId;
+  currentQuestion = 0;
+  userAnswers = new Array(currentQuiz.questions.length).fill(-1);
+  answered = new Array(currentQuiz.questions.length).fill(false);
+
+  document.getElementById('quiz-title').textContent = currentQuiz.title;
+  document.getElementById('quiz-topic-tag').textContent = currentQuiz.tag;
+
+  navigate('quiz');
+  renderQuestion();
+}
+
+function renderQuestion() {
+  const q = currentQuiz.questions[currentQuestion];
+  const total = currentQuiz.questions.length;
+  const pct = ((currentQuestion + 1) / total) * 100;
+
+  document.getElementById('q-prog-fill').style.width = pct + '%';
+  document.getElementById('q-prog-text').textContent = `Question ${currentQuestion + 1} of ${total}`;
+
+  const letters = ['A','B','C','D'];
+  let opts = q.opts.map((o, i) => {
+    let cls = 'q-option';
+    if (answered[currentQuestion]) {
+      cls += (i === q.ans) ? ' correct' : (i === userAnswers[currentQuestion] ? ' wrong' : '');
+    } else if (i === userAnswers[currentQuestion]) {
+      cls += ' selected';
+    }
+    return `<button class="${cls}" onclick="selectAnswer(${i})" ${answered[currentQuestion]?'disabled':''}>
+      <span class="opt-letter">${letters[i]}</span>${o}
+    </button>`;
+  }).join('');
+
+  let feedback = '';
+  if (answered[currentQuestion]) {
+    const isCorrect = userAnswers[currentQuestion] === q.ans;
+    feedback = `<div class="feedback-box ${isCorrect?'correct-fb':'wrong-fb'} show">
+      <div class="fb-icon">${isCorrect?'✅':'❌'}</div>
+      <div class="fb-text">
+        <strong class="${isCorrect?'ok':'no'}">${isCorrect?'Correct!':'Incorrect'}</strong>
+        ${!isCorrect?`<em>Correct answer: ${letters[q.ans]}. ${q.opts[q.ans]}</em><br>`:''} 
+        ${q.exp}
+      </div>
+    </div>`;
+  }
+
+  document.getElementById('quiz-content').innerHTML = `
+    <div class="question-card">
+      <div class="q-num">Question ${currentQuestion + 1} of ${total}</div>
+      <div class="q-text">${q.q}</div>
+      <div class="q-options">${opts}</div>
+      ${feedback}
+    </div>
+  `;
+
+  document.getElementById('btn-prev-q').disabled = currentQuestion === 0;
+  const isLast = currentQuestion === total - 1;
+  const allAnswered = answered.every(a => a);
+  document.getElementById('btn-next-q').style.display = (!isLast) ? 'inline-flex' : 'none';
+  document.getElementById('btn-submit-q').style.display = (isLast && allAnswered) ? 'inline-flex' : 'none';
+}
+
+function selectAnswer(optIndex) {
+  if (answered[currentQuestion]) return;
+  userAnswers[currentQuestion] = optIndex;
+  answered[currentQuestion] = true;
+  renderQuestion();
+
+  const isLast = currentQuestion === currentQuiz.questions.length - 1;
+  if (isLast) {
+    document.getElementById('btn-next-q').style.display = 'none';
+    document.getElementById('btn-submit-q').style.display = 'inline-flex';
+  }
+}
+
+function nextQuestion() {
+  if (currentQuestion < currentQuiz.questions.length - 1) {
+    currentQuestion++;
+    renderQuestion();
+  }
+}
+
+function prevQuestion() {
+  if (currentQuestion > 0) {
+    currentQuestion--;
+    renderQuestion();
+  }
+}
+
+function submitQuiz() {
+  const correct = userAnswers.filter((a, i) => a === currentQuiz.questions[i].ans).length;
+  const total = currentQuiz.questions.length;
+  const pct = Math.round((correct / total) * 100);
+
+  // Mark topic complete
+  const tid = currentQuiz.topicId;
+  if (!completedTopics.includes(tid)) {
+    completedTopics.push(tid);
+    localStorage.setItem('bsd211_completed', JSON.stringify(completedTopics));
+    updateProgress();
+  }
+
+  let grade, msg, scoreClass;
+  if (pct >= 80) { grade = '🏆 Excellent!'; msg = 'You have mastered this topic! Move on to the next lesson.'; scoreClass = 'high'; }
+  else if (pct >= 60) { grade = '✅ Good Work'; msg = 'You understand the key concepts. Review the missed questions before moving on.'; scoreClass = 'mid'; }
+  else { grade = '📖 Keep Reviewing'; msg = 'Re-read the lesson content and retry the quiz. Focus on the explanations for missed questions.'; scoreClass = 'low'; }
+
+  document.getElementById('results-content').innerHTML = `
+    <div class="results-card">
+      <div class="score-circle ${scoreClass}">${pct}%</div>
+      <div class="results-title">${grade}</div>
+      <div class="results-desc">${msg}</div>
+      <div class="results-breakdown">
+        <div class="rb-item"><div class="rb-val correct-val">${correct}</div><div class="rb-label">Correct</div></div>
+        <div class="rb-item"><div class="rb-val wrong-val">${total - correct}</div><div class="rb-label">Incorrect</div></div>
+        <div class="rb-item"><div class="rb-val">${total}</div><div class="rb-label">Total</div></div>
+      </div>
+      <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap">
+        <button class="btn btn-secondary" onclick="retryQuiz()">🔄 Retry Quiz</button>
+        <button class="btn btn-primary" onclick="navigate('home')">← All Topics</button>
+        <button class="btn btn-quiz" onclick="navigate('exam')">🎓 Exam Prep</button>
+      </div>
+    </div>
+  `;
+  navigate('results');
+}
+
+function retryQuiz() {
+  startQuiz(currentQuiz.topicId);
+}
+
+// ─── EXAM TOGGLE ───
+function toggleExam(el) {
+  el.classList.toggle('open');
+}
+</script>
+</body>
+</html>
